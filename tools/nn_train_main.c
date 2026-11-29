@@ -5,12 +5,15 @@
 
 // Fonction factice à remplacer par ta vraie lecture d'image
 void load_image_to_input(const char *path, double *input) {
+
+    (void)path; // Pour éviter l'erreur "unused parameter" du compilateur ( C'est Maxime, je viens d'add ceci pour les tests)
+
     for (int i = 0; i < INPUT_SIZE; i++) {
         input[i] = (double)(rand() % 2); 
     }
 }
 
-int main() {
+int main(void) {
     srand(time(NULL));
     NeuralNetwork *nn = nn_init();
     

@@ -39,3 +39,4 @@ out_*.png
 
 # Personal access token
 .token
+segment_main
