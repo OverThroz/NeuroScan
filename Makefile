@@ -32,15 +32,23 @@ IMAGE_OBJ  = $(OBJ_DIR)/utils/image.o
 PREPRO_OBJ = $(OBJ_DIR)/preprocessing/preprocessing.o
 SEG_OBJ    = $(OBJ_DIR)/segmentation/segmentation.o
 
+# Pipeline (Bridge) objects
+BRIDGE_OBJ = $(OBJ_DIR)/pipeline/ocr_bridge.o
+DRAW_OBJ   = $(OBJ_DIR)/pipeline/render_draw.o
+
+# Neural Network objects
+NN_OBJ     = $(OBJ_DIR)/neural_net/neural_net.o
+NN_TRAIN_OBJ = $(OBJ_DIR)/tools/nn_train_main.o
+NN_POC_OBJ = $(OBJ_DIR)/tools/nn_poc_main.o
+
 # Main tools objects
 SOLVER_MAIN_OBJ   = $(OBJ_DIR)/tools/solver_main.o
 PIPELINE_MAIN_OBJ = $(OBJ_DIR)/tools/pipeline_demo.o
 SEGMENT_MAIN_OBJ  = $(OBJ_DIR)/tools/segment_main.o
-PREPRO_MAIN_OBJ = $(OBJ_DIR)/tools/preprocess_main.o
-NN_POC_MAIN_OBJ = $(OBJ_DIR)/tools/nn_poc_main.o
-# Neural Network objects
-NN_OBJ            = $(OBJ_DIR)/neural_net/neural_net.o
-NN_TRAIN_MAIN_OBJ = $(OBJ_DIR)/tools/nn_train_main.o
+PREPRO_MAIN_OBJ   = $(OBJ_DIR)/tools/preprocess_main.o
+
+# Application Main object (Created for S2 integration)
+APP_MAIN_OBJ      = $(OBJ_DIR)/tools/main_app.o
 
 # Tests objects
 TEST_SOLVER_OBJ = $(OBJ_DIR)/tests/test_solver.o
@@ -53,9 +61,12 @@ TEST_SEG_OBJ    = $(OBJ_DIR)/tests/test_segmentation.o
 SOLVER_BIN   = solver
 PIPELINE_BIN = pipeline_demo
 SEGMENT_BIN  = segment
-PREPRO_BIN = preprocess
-NN_POC_BIN = nn_poc
+PREPRO_BIN   = preprocess
+NN_POC_BIN   = nn_poc
 NN_TRAIN_BIN = nn_train
+
+# Main App
+APP_BIN = neuroscan
 
 TEST_SOLVER_BIN = test_solver
 TEST_RECON_BIN  = test_reconstruction
@@ -64,9 +75,8 @@ TEST_SEG_BIN    = test_segmentation
 
 .PHONY: all clean test
 
-# By default, build the main executables
-all: $(SOLVER_BIN) $(PIPELINE_BIN) \
-     $(SEGMENT_BIN) $(PREPRO_BIN) $(NN_POC_BIN) $(NN_TRAIN_BIN)
+# By default, build all main executables + the final app
+all: $(SOLVER_BIN) $(PIPELINE_BIN) $(SEGMENT_BIN) $(PREPRO_BIN) $(NN_POC_BIN) $(NN_TRAIN_BIN) $(APP_BIN)
 
 # --- LINKING RULES ---
 
@@ -79,6 +89,19 @@ $(PIPELINE_BIN): $(SOLVER_OBJ) $(PIPELINE_MAIN_OBJ)
 $(SEGMENT_BIN): $(SEG_OBJ) $(PREPRO_OBJ) $(IMAGE_OBJ) $(SEGMENT_MAIN_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
+$(PREPRO_BIN): $(PREPRO_OBJ) $(IMAGE_OBJ) $(PREPRO_MAIN_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+$(NN_POC_BIN): $(NN_POC_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+$(NN_TRAIN_BIN): $(NN_OBJ) $(NN_TRAIN_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+# La cible finale de l'application : branche tout ensemble !
+$(APP_BIN): $(SOLVER_OBJ) $(SEG_OBJ) $(PREPRO_OBJ) $(IMAGE_OBJ) $(NN_OBJ) $(BRIDGE_OBJ) $(DRAW_OBJ) $(APP_MAIN_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
 $(TEST_SOLVER_BIN): $(SOLVER_OBJ) $(TEST_SOLVER_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
@@ -88,21 +111,12 @@ $(TEST_RECON_BIN): $(SOLVER_OBJ) $(TEST_RECON_OBJ)
 $(TEST_RENDER_BIN): $(SOLVER_OBJ) $(TEST_RENDER_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
-$(PREPRO_BIN): $(PREPRO_OBJ) $(IMAGE_OBJ) $(PREPRO_MAIN_OBJ)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
-
-$(NN_POC_BIN): $(NN_POC_MAIN_OBJ)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
-
-$(NN_TRAIN_BIN): $(NN_OBJ) $(NN_TRAIN_MAIN_OBJ)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
-
 $(TEST_SEG_BIN): $(SEG_OBJ) $(PREPRO_OBJ) $(IMAGE_OBJ) $(TEST_SEG_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 # --- COMPILATION RULES ---
 
-# Generic rule for src/ (solver, utils, preprocessing, segmentation)
+# Generic rule for src/ (solver, utils, preprocessing, segmentation, pipeline, neural_net)
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(SDL_CFLAGS) -c $< -o $@
@@ -129,7 +143,4 @@ clean:
 	rm -rf $(OBJ_DIR) $(SOLVER_BIN) $(PIPELINE_BIN) $(SEGMENT_BIN) \
 		$(TEST_SOLVER_BIN) $(TEST_RECON_BIN) $(TEST_RENDER_BIN) \
 		$(TEST_SEG_BIN) $(PREPRO_BIN) $(NN_POC_BIN) $(NN_TRAIN_BIN) \
-		out out_gray.png out_bw.png out_rotated.png weights.bin
-
-
-
+		$(APP_BIN) out out_gray.png out_bw.png out_rotated.png weights.bin
