@@ -1,5 +1,7 @@
 #include "gui.h"
 #include "SDL_pixels.h"
+#include "SDL_rect.h"
+#include "SDL_stdinc.h"
 #include "SDL_surface.h"
 #include "gdk-pixbuf/gdk-pixbuf.h"
 #include "glib-object.h"
@@ -7,10 +9,13 @@
 #include "gtk/gtkcssprovider.h"
 #include "image.h"
 #include "preprocessing.h"
+#include "segmentation.h"
 
 #include <err.h>
 #include <gtk/gtk.h>
+#include <stddef.h>
 #include <stdlib.h>
+#include <wchar.h>
 
 /*
 ===== Cour GTK =====
@@ -60,7 +65,8 @@ static const char *STEP_NAMES[STEP_COUNT] =
     "Image importée",
     "Niveaux de gris",
     "Noir et blanc",
-    "Rotation"
+    "Rotation",
+    "Détection"
 };
 
 //A comprendre et savoir expliquer
@@ -143,6 +149,12 @@ static SDL_Surface *step_surface(struct app *app)
     {
         return app->img.rotated;
     }
+
+    if(app->step == STEP_DETECT)
+    {
+        return app->det.result;
+    }
+
     return app->img.original;
 }
 
@@ -153,6 +165,102 @@ static void free_image(struct image *img)
     SDL_FreeSurface(img->bw);
     SDL_FreeSurface(img->rotated);
     g_free(img->path);
+}
+
+//on convertie les coordonnee et montre que la etectipon a trouve
+static void draw_box(SDL_Surface *image, struct box b, Uint32 color)
+{
+    SDL_Rect side;
+    if (image == NULL)
+    {
+        return;
+    }
+    //Top and bottom sides
+    side.x = b.x;
+    side.w = b.w;
+    side.h = 2;
+    side.y =b.y;
+    SDL_FillRect(image, &side, color);
+    side.y = b.y + b.h -2;
+    SDL_FillRect(image, &side, color);
+
+    //Left and right sides
+    side.y = b.y;
+    side.w = 2;
+    side.h = b.h;
+    side.x = b.x;
+    SDL_FillRect(image, &side, color);
+    side.x = b.x + b.w -2;
+    SDL_FillRect(image, &side, color);
+
+}
+
+static void free_detection(struct detection *det)
+{
+    free(det->cells);
+    free(det->words);
+    SDL_FreeSurface(det->result);
+    det->cells = NULL;
+    det->rows = 0;
+    det->cols = 0;
+    det->words = NULL;
+    det->nwords = 0;
+    det->result = NULL;
+}
+
+static int detect(struct app *app)
+{
+    struct detection *det = &app->det;
+    SDL_Surface *bw = app->img.rotated;
+    Uint32 red;
+    Uint32 blue;
+    Uint32 orange;
+    Uint32 green;
+
+    free_detection(det);
+
+    if (seg_find_grid(bw, &det->grid) != 0)
+    {
+        return -1;
+    }
+    det->cells = seg_grid_cells(bw, det->grid, &det->rows, &det->cols);
+    int val = seg_find_list(bw, det->grid, &det->list);
+    if (det->cells == NULL || val != 0)
+    {
+        free_detection(det);
+        return -1;
+    }
+    det->words = seg_split_rows(bw, det->list, &det->nwords);
+    det->result = SDL_DuplicateSurface(bw);
+
+    if (det->words == NULL || det->result == NULL)
+    {
+        free_detection(det);
+        return -1;
+    }
+
+    red = SDL_MapRGB(det->result->format, 230, 40, 40);
+    green = SDL_MapRGB(det->result->format, 40, 180, 80);
+    blue = SDL_MapRGB(det->result->format, 47, 125, 245);
+    orange = SDL_MapRGB(det->result->format, 245, 150, 30);
+
+    for (int i = 0 ; i < det->rows *det->cols ; i++)
+    {
+        draw_box(det->result, det->cells[i], green);
+    }
+    draw_box(det->result, det->grid, red);
+    draw_box(det->result, det->list, blue);
+    for (size_t i = 0; i < det->nwords ; i++)
+    {
+        struct box frame = det->words[i];
+
+        frame.x -= 2;
+        frame.y -= 2;
+        frame.w += 4;
+        frame.h += 4;
+        draw_box(det->result, frame, orange);
+    }
+    return 0;
 }
 
 //modif
@@ -271,6 +379,7 @@ void on_clicked(GtkWidget *button, gpointer data)
         return;
     }
     free_image(&app->img);
+    free_detection(&app->det);
     app->img.path = path;
     app->img.original = surface;
     app->img.gray = gray;
@@ -308,11 +417,19 @@ static void on_next_clicked(GtkWidget *boutton, gpointer data)
 {
     struct app *app = data;
     (void)boutton;
-      if (app->step < STEP_COUNT -1)
+
+    if (app->step >= STEP_COUNT -1)
     {
-        app->step = app->step + 1;
-        update_step(app);
+        return;
     }
+    if (app->step == STEP_ROTATE && detect(app) !=0)
+    {
+        show_error(GTK_WINDOW(app->window), "erreur");
+        return;
+    }
+    app->step = app->step + 1;
+    update_step(app);
+    return;
 }
 
 GtkWidget *build_welcome(struct app *app)
@@ -473,6 +590,13 @@ int gui_run(int argc, char **argv)
     app.img.rotated = NULL;
     app.img.angle = 0.0;
 
+    app.det.cells = NULL;
+    app.det.rows = 0;
+    app.det.cols = 0;
+    app.det.words = NULL;
+    app.det.nwords = 0;
+    app.det.result = NULL;
+
     init_window(&argc, &argv, &app.window);
     if (image_init() != 0)
     {
@@ -496,6 +620,7 @@ int gui_run(int argc, char **argv)
 	gtk_main(); // remplace  la boucle while de SDL
 
     free_image(&app.img);
+    free_detection(&app.det);
     image_quit();
     return EXIT_SUCCESS;
 }

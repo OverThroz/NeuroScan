@@ -4,7 +4,10 @@
 #include <gtk/gtk.h>
 #include <SDL2/SDL.h>
 
+#include "SDL_surface.h"
 #include "preprocessing.h"
+#include "segmentation.h"
+#include "segmentation.h"
 
 #define WINDOW_WIDTH 1180
 #define WINDOW_HEIGHT 780
@@ -18,8 +21,22 @@ enum step
     STEP_GRAY,
     STEP_BW,
     STEP_ROTATE,
+    STEP_DETECT,
     STEP_COUNT
 };
+
+struct detection
+{
+    struct box grid;
+    struct box list;
+    struct box *cells;
+    int rows;
+    int cols;
+    struct box *words;
+    size_t nwords;
+    SDL_Surface *result;
+};
+
 
 /* Images and data of the current picture. */
 struct image
@@ -50,6 +67,7 @@ struct app
     int step;
     struct work work;
     struct image img;
+    struct detection det;
 };
 
 void init_window(int *argc, char ***argv, GtkWidget **window);
