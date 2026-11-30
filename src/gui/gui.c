@@ -66,7 +66,8 @@ static const char *STEP_NAMES[STEP_COUNT] =
     "Niveaux de gris",
     "Noir et blanc",
     "Rotation",
-    "Détection"
+    "Détection",
+    "Résolution"
 };
 
 //A comprendre et savoir expliquer
@@ -261,6 +262,35 @@ static int detect(struct app *app)
         draw_box(det->result, frame, orange);
     }
     return 0;
+}
+
+
+static void fill_texts(struct app *app)
+{
+    GtkTextBuffer *grid;
+    GtkTextBuffer *words;
+    //recupere le contenue de la zone de texte
+    grid = gtk_text_view_get_buffer(GTK_TEXT_VIEW(app->work.grid_text));
+    words = gtk_text_view_get_buffer(GTK_TEXT_VIEW(app->work.words_text));
+
+    //vide / remise 0
+    gtk_text_buffer_set_text(grid, "", -1);
+    gtk_text_buffer_set_text(grid, "", -1);
+
+    for (int i = 0; i < app->det.rows ; i++)
+    {
+        for (int j = 0; j < app->det.cols;j++)
+        {
+
+            gtk_text_buffer_insert_at_cursor(grid, "?", -1);
+        }
+        gtk_text_buffer_insert_at_cursor(grid,"\n", -1);
+    }
+
+    for (size_t k = 0 ; k < app->det.nwords; k++)
+    {
+        gtk_text_buffer_insert_at_cursor(words, "?\n",-1);
+    }
 }
 
 //modif

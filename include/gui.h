@@ -12,8 +12,10 @@
 #define WINDOW_WIDTH 1180
 #define WINDOW_HEIGHT 780
 
-#define IMAGE_MAX_WIDTH 900
+#define IMAGE_MAX_WIDTH 800
 #define IMAGE_MAX_HEIGHT 500
+
+
 
 enum step
 {
@@ -22,6 +24,7 @@ enum step
     STEP_BW,
     STEP_ROTATE,
     STEP_DETECT,
+    STEP_SOLVE,
     STEP_COUNT
 };
 
@@ -57,6 +60,9 @@ struct work
     GtkWidget *rotate_scale;
     GtkWidget *prev;
     GtkWidget *next;
+    GtkWidget *panel;
+    GtkWidget *grid_text;
+    GtkWidget *words_text;
 };
 
 /* Widgets and data shared by every callback. */
