@@ -6,6 +6,7 @@
 #include "gdk-pixbuf/gdk-pixbuf.h"
 #include "glib-object.h"
 #include "glib.h"
+#include "glibconfig.h"
 #include "gtk/gtkcssprovider.h"
 #include "image.h"
 #include "preprocessing.h"
@@ -275,7 +276,7 @@ static void fill_texts(struct app *app)
 
     //vide / remise 0
     gtk_text_buffer_set_text(grid, "", -1);
-    gtk_text_buffer_set_text(grid, "", -1);
+    gtk_text_buffer_set_text(words, "", -1);
 
     for (int i = 0; i < app->det.rows ; i++)
     {
@@ -452,10 +453,15 @@ static void on_next_clicked(GtkWidget *boutton, gpointer data)
     {
         return;
     }
-    if (app->step == STEP_ROTATE && detect(app) !=0)
+    if (app->step == STEP_ROTATE)
     {
-        show_error(GTK_WINDOW(app->window), "erreur");
-        return;
+        if (detect(app) !=0)
+        {
+            show_error(GTK_WINDOW(app->window),
+            "Grille ou liste de mots introuvable. Redressez l'image avec le curseur, puis reessayer");
+            return;
+        }
+        fill_texts(app);
     }
     app->step = app->step + 1;
     update_step(app);
@@ -500,11 +506,38 @@ GtkWidget *build_welcome(struct app *app)
     return box;
 }
 
+static GtkWidget *build_text_area(const char *title, GtkWidget **text_view, int height)
+{
+    GtkWidget *box;
+    GtkWidget *label;
+    GtkWidget *scroll;
+
+    box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+
+    label = gtk_label_new(title);
+    gtk_widget_set_halign(label, GTK_ALIGN_START);
+    gtk_container_add(GTK_CONTAINER(box), label);
+
+    *text_view = gtk_text_view_new();
+    gtk_text_view_set_monospace(GTK_TEXT_VIEW(*text_view), TRUE);
+
+    scroll = gtk_scrolled_window_new(NULL,NULL);
+    gtk_widget_set_size_request(scroll, 280, height);
+    gtk_container_add(GTK_CONTAINER(scroll), *text_view);
+    gtk_container_add(GTK_CONTAINER(box), scroll);
+
+    return  box;;
+
+}
+
 GtkWidget *build_work(struct app *app)
 {
     GtkWidget *box;
     GtkWidget *bar;
     GtkWidget *change;
+
+    GtkWidget *middle;
+    GtkWidget *area;
 
     //boite principae
     box = gtk_box_new(GTK_ORIENTATION_VERTICAL,16);
