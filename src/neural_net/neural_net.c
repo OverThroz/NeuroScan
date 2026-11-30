@@ -248,9 +248,9 @@ char ocr_image(const char *img_path) {
     
     
     // =====================================================================
-    for (int i = 0; i < INPUT_SIZE; i++) {
+    /*for (int i = 0; i < INPUT_SIZE; i++) {
         input[i] = (double)(rand() % 2); 
-    }
+    }*/
 
     double confidence;
     char letter = nn_predict(global_nn, input, &confidence);
@@ -260,29 +260,3 @@ char ocr_image(const char *img_path) {
 
 
 
-#include "neural_net.h"
-
-
-static NeuralNetwork *global_nn = NULL;
-
-char ocr_image(/* Image *img */ const char *img_path) {
-    if (global_nn == NULL) {
-        global_nn = nn_load("weights.bin");
-        if (global_nn == NULL) {
-            printf("Erreur: Impossible de charger le modèle.\n");
-            return '?';
-        }
-    }
-
-    double input[INPUT_SIZE];
-    
-    
- 
-
-    double confidence;
-    char letter = nn_predict(global_nn, input, &confidence);
-
-    printf("Lettre prédite : %c (Confiance : %.2f%%)\n", letter, confidence * 100);
-    
-    return letter;
-}
