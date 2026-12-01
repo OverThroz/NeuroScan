@@ -417,3 +417,4 @@ struct box *seg_adaptive_cells(SDL_Surface *bw, struct box grid, int *rows, int 
     free(v_lines);
     return cells;
 }
+
