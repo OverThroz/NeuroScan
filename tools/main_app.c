@@ -32,17 +32,24 @@ int main(int argc, char **argv) {
     SDL_Surface *bw = binarize_image(img);
     image_save(bw, "debug_bw.png");
 
-    printf("--- 3. Segmentation de la grille ---\n");
+        printf("--- 3. Segmentation de la grille ---\n");
     struct box grid_box;
-    if (seg_find_grid(bw, &grid_box) == 0) {
+    if (seg_find_grid(bw, &grid_box) != 0) {
         printf("Erreur: Grille non trouvee.\n");
         return 1;
     }
     
-    // On suppose une grille de 5x5 pour le test (à adapter dynamiquement en vrai)
-    int rows = 5;
-    int cols = 5;
-    printf("Génération des images de lettres dans out/grid...\n");
+    // Récupérer la vraie taille de la grille (rows et cols)
+    int rows = 0;
+    int cols = 0;
+    struct box *cells = seg_grid_cells(bw, grid_box, &rows, &cols);
+    if (!cells) {
+        printf("Erreur: Impossible de decouper la grille.\n");
+        return 1;
+    }
+    free(cells); // On n'a besoin que des dimensions pour l'instant
+
+    printf("Génération des images de lettres dans out/grid... (%dx%d)\n", rows, cols);
     // (Note: ici il faudrait appeler la fonction de sauvegarde des lettres de la segmentation, 
     // on fait comme si c'était déjà généré par ./segment)
 
