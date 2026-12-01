@@ -3,15 +3,12 @@
 #include <time.h>
 #include "neural_net.h"
 
-// Fonction factice à remplacer par ta vraie lecture d'image
-void load_image_to_input(const char *path, double *input) {
 
-    (void)path; // Pour éviter l'erreur "unused parameter" du compilateur ( C'est Maxime, je viens d'add ceci pour les tests)
-
+/*void load_image_to_input(const char *path, double *input) {
     for (int i = 0; i < INPUT_SIZE; i++) {
         input[i] = (double)(rand() % 2); 
     }
-}
+}*/
 
 int main(void) {
     srand(time(NULL));
@@ -43,3 +40,71 @@ int main(void) {
     nn_free(nn);
     return 0;
 }
+
+
+
+
+
+/*int load_dataset(const char *filename, double *inputs, int *labels, int max_samples) {
+    FILE *f = fopen(filename, "r");
+    if (f == NULL) {
+        return 0;
+    }
+
+    int samples = 0;
+    while (samples < max_samples) {
+        int label;
+        if (fscanf(f, "%d", &label) != 1) {
+            break;
+        }
+        labels[samples] = label;
+
+        for (int i = 0; i < INPUT_SIZE; i++) {
+            int pixel;
+            if (fscanf(f, "%d", &pixel) != 1) {
+                fclose(f);
+                return samples;
+            }
+            inputs[samples * INPUT_SIZE + i] = (double)pixel / 255.0;
+        }
+        samples++;
+    }
+    fclose(f);
+    return samples;
+}
+
+int main(void) {
+    int max_samples = 10000;
+    double *inputs = malloc(max_samples * INPUT_SIZE * sizeof(double));
+    int *labels = malloc(max_samples * sizeof(int));
+
+    if (inputs == NULL || labels == NULL) {
+        return 1;
+    }
+
+    int num_samples = load_dataset("dataset.txt", inputs, labels, max_samples);
+
+    if (num_samples == 0) {
+        free(inputs);
+        free(labels);
+        return 1;
+    }
+
+    NeuralNetwork *nn = nn_init();
+    int epochs = 10;
+
+    for (int epoch = 0; epoch < epochs; epoch++) {
+        for (int i = 0; i < num_samples; i++) {
+            nn_train(nn, &inputs[i * INPUT_SIZE], labels[i]);
+        }
+    }
+
+    nn_save(nn, "weights.bin");
+
+    free(inputs);
+    free(labels);
+    nn_free(nn);
+
+    return 0;
+}*/
+

@@ -56,7 +56,7 @@ NeuralNetwork *nn_init(void) {
     for (int i = 0; i < INPUT_SIZE; i++) {
         nn->W1[i] = malloc(HIDDEN_SIZE * sizeof(double));
         for (int j = 0; j < HIDDEN_SIZE; j++) {
-            nn->W1[i][j] = random_weight();
+            nn->W1[i][j] = random_weight(void);
         }
     }
     nn->b1 = malloc(HIDDEN_SIZE * sizeof(double));
@@ -69,7 +69,7 @@ NeuralNetwork *nn_init(void) {
     for (int i = 0; i < HIDDEN_SIZE; i++) {
         nn->W2[i] = malloc(OUTPUT_SIZE * sizeof(double));
         for (int j = 0; j < OUTPUT_SIZE; j++) {
-            nn->W2[i][j] = random_weight();
+            nn->W2[i][j] = random_weight(void);
         }
     }
     nn->b2 = malloc(OUTPUT_SIZE * sizeof(double));
@@ -215,7 +215,7 @@ NeuralNetwork *nn_load(const char *filename) {
     FILE *f = fopen(filename, "rb");
     if (!f) return NULL;
 
-    NeuralNetwork *nn = nn_init(); 
+    NeuralNetwork *nn = nn_init(void); 
 
     // Lecture des données depuis le fichier
     for (int i = 0; i < INPUT_SIZE; i++) fread(nn->W1[i], sizeof(double), HIDDEN_SIZE, f);
@@ -233,10 +233,6 @@ NeuralNetwork *nn_load(const char *filename) {
 static NeuralNetwork *global_nn = NULL;
 
 char ocr_image(const char *img_path) {
-
-
-    (void)img_path; // Pour éviter l'erreur "unused parameter" du compilateur ( C'est Maxime, je viens d'add ceci pour les tests)
-
     // Chargement du modèle une seule fois (lazy loading)
     if (global_nn == NULL) {
         global_nn = nn_load("weights.bin");
@@ -252,9 +248,9 @@ char ocr_image(const char *img_path) {
     
     
     // =====================================================================
-    for (int i = 0; i < INPUT_SIZE; i++) {
+    /*for (int i = 0; i < INPUT_SIZE; i++) {
         input[i] = (double)(rand() % 2); 
-    }
+    }*/
 
     double confidence;
     char letter = nn_predict(global_nn, input, &confidence);
@@ -262,8 +258,5 @@ char ocr_image(const char *img_path) {
     return letter;
 }
 
-
-
-#include "neural_net.h"
 
 

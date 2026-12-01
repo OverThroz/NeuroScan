@@ -285,3 +285,135 @@ struct box *seg_grid_cells(SDL_Surface *bw,
 	free(h_lines); free(v_lines);
 	return cells;
 }
+
+
+struct box *seg_find_word_columns(SDL_Surface *bw, struct box list_area, size_t *count)
+{
+    int *col_black = calloc(list_area.w, sizeof(int));
+    for (int x = 0; x < list_area.w; x++) {
+        for (int y = 0; y < list_area.h; y++) {
+            if (is_black(bw, list_area.x + x, list_area.y + y)) {
+                col_black[x]++;
+            }
+        }
+    }
+
+    int in_band = 0;
+    size_t n = 0;
+    for (int x = 0; x < list_area.w; x++) {
+        if (col_black[x] > 0 && !in_band) {
+            n++;
+            in_band = 1;
+        } else if (col_black[x] == 0) {
+            in_band = 0;
+        }
+    }
+
+    if (n == 0) {
+        free(col_black);
+        *count = 0;
+        return NULL;
+    }
+
+    struct box *bands = malloc(n * sizeof(struct box));
+    *count = n;
+    size_t i = 0;
+    int start = 0;
+    in_band = 0;
+
+    for (int x = 0; x < list_area.w; x++) {
+        if (col_black[x] > 0 && !in_band) {
+            start = x;
+            in_band = 1;
+        }
+        if ((col_black[x] == 0 || x == list_area.w - 1) && in_band) {
+            int end = (col_black[x] == 0) ? x - 1 : x;
+            bands[i].x = list_area.x + start;
+            bands[i].y = list_area.y;
+            bands[i].w = end - start + 1;
+            bands[i].h = list_area.h;
+            i++;
+            in_band = 0;
+        }
+    }
+
+    free(col_black);
+    return bands;
+}
+
+struct box *seg_adaptive_cells(SDL_Surface *bw, struct box grid, int *rows, int *cols)
+{
+    int *h_lines = malloc(sizeof(int) * grid.h);
+    int *v_lines = malloc(sizeof(int) * grid.w);
+    if (!h_lines || !v_lines) {
+        free(h_lines);
+        free(v_lines);
+        return NULL;
+    }
+
+    int h_count = 0, v_count = 0;
+    int h_threshold = grid.w * 0.5;
+    int v_threshold = grid.h * 0.5;
+
+    for (int y = grid.y; y < grid.y + grid.h; y++) {
+        int count = 0;
+        for (int x = grid.x; x < grid.x + grid.w; x++) {
+            if (is_black(bw, x, y)) count++;
+        }
+        if (count > h_threshold) {
+            if (h_count == 0 || y - h_lines[h_count - 1] > 5) {
+                h_lines[h_count++] = y;
+            }
+        }
+    }
+
+    for (int x = grid.x; x < grid.x + grid.w; x++) {
+        int count = 0;
+        for (int y = grid.y; y < grid.y + grid.h; y++) {
+            if (is_black(bw, x, y)) count++;
+        }
+        if (count > v_threshold) {
+            if (v_count == 0 || x - v_lines[v_count - 1] > 5) {
+                v_lines[v_count++] = x;
+            }
+        }
+    }
+
+    *rows = h_count - 1;
+    *cols = v_count - 1;
+
+    if (*rows <= 0 || *cols <= 0) {
+        free(h_lines);
+        free(v_lines);
+        return NULL;
+    }
+
+    struct box *cells = malloc((*rows) * (*cols) * sizeof(struct box));
+    if (!cells) {
+        free(h_lines);
+        free(v_lines);
+        return NULL;
+    }
+
+    for (int r = 0; r < *rows; r++) {
+        for (int c = 0; c < *cols; c++) {
+            int idx = r * (*cols) + c;
+            int raw_x = v_lines[c];
+            int raw_y = h_lines[r];
+            int raw_w = v_lines[c + 1] - v_lines[c];
+            int raw_h = h_lines[r + 1] - h_lines[r];
+
+            int margin_x = raw_w * 0.1;
+            int margin_y = raw_h * 0.1;
+
+            cells[idx].x = raw_x + margin_x;
+            cells[idx].y = raw_y + margin_y;
+            cells[idx].w = raw_w - (2 * margin_x);
+            cells[idx].h = raw_h - (2 * margin_y);
+        }
+    }
+
+    free(h_lines);
+    free(v_lines);
+    return cells;
+}
