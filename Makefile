@@ -143,4 +143,5 @@ clean:
 	rm -rf $(OBJ_DIR) $(SOLVER_BIN) $(PIPELINE_BIN) $(SEGMENT_BIN) \
 		$(TEST_SOLVER_BIN) $(TEST_RECON_BIN) $(TEST_RENDER_BIN) \
 		$(TEST_SEG_BIN) $(PREPRO_BIN) $(NN_POC_BIN) $(NN_TRAIN_BIN) \
-		$(APP_BIN) out out_gray.png out_bw.png out_rotated.png weights.bin
+		$(APP_BIN) out out_gray.png out_bw.png out_rotated.png \
+		weights.bin resultat_final.png debug_bw.png
