@@ -281,3 +281,4 @@ SDL_Surface *auto_rotate(SDL_Surface *image)
     if (fabs(angle) < 0.1) return image;
     return rotate_image(image, -angle);
 }
+

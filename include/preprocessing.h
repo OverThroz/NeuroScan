@@ -20,3 +20,4 @@ double detect_skew_angle(SDL_Surface *bw);
 SDL_Surface *auto_rotate(SDL_Surface *image);
 
 #endif // PREPROCESSING_H
+
