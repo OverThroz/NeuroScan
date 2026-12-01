@@ -42,17 +42,9 @@ out_*.png
 segment_main
 
 
-echo "neuroscan" >> .gitignore
-echo "nn_train" >> .gitignore
-echo "weights.bin" >> .gitignore
-echo "resultat_final.png" >> .gitignore
-echo "debug_bw.png" >> .gitignoreneuroscan
-nn_train
-weights.bin
-resultat_final.png
-debug_bw.png
-neuroscan
-nn_train
+# New binaries and generated files
+/neuroscan
+/nn_train
 weights.bin
 resultat_final.png
 debug_bw.png
