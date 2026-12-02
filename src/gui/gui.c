@@ -157,6 +157,11 @@ static SDL_Surface *step_surface(struct app *app)
         return app->det.result;
     }
 
+    if(app->step == STEP_SOLVE)
+    {
+        return app->det.result;
+    }
+
     return app->img.original;
 }
 
@@ -304,6 +309,7 @@ static void update_step(struct app *app)
     gtk_label_set_text(GTK_LABEL(app->work.title), text);
     g_free(text);
     show_surface(app,step_surface(app));
+    gtk_widget_set_visible(app->work.panel, app->step == STEP_SOLVE);
     gtk_widget_set_visible(app->work.rotate_scale, app->step == STEP_ROTATE);
     gtk_widget_set_sensitive(app->work.prev, app->step > STEP_ORIGINAL); //on peut pas prev le debut
     gtk_widget_set_sensitive(app->work.next, app->step < STEP_COUNT - 1); //on peut pas faire + que la fin
@@ -549,9 +555,21 @@ GtkWidget *build_work(struct app *app)
     gtk_style_context_add_class(gtk_widget_get_style_context(app->work.title), "step-title");
     gtk_container_add(GTK_CONTAINER(box), app->work.title);
 
-    //image
+    //image a gauche, zones de texte a droite
+    middle = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 16);
+    gtk_widget_set_halign(middle, GTK_ALIGN_CENTER);
+
     app->work.view = gtk_image_new();
-	gtk_container_add(GTK_CONTAINER(box), app->work.view);
+	gtk_container_add(GTK_CONTAINER(middle), app->work.view);
+
+    app->work.panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
+    area = build_text_area("Grille", &app->work.grid_text, 260);
+    gtk_container_add(GTK_CONTAINER(app->work.panel), area);
+    area = build_text_area("Mots", &app->work.words_text, 180);
+    gtk_container_add(GTK_CONTAINER(app->work.panel), area);
+    gtk_container_add(GTK_CONTAINER(middle), app->work.panel);
+
+    gtk_container_add(GTK_CONTAINER(box), middle);
 
     //texte info
     app->work.info = gtk_label_new("Aucune image");
@@ -659,6 +677,10 @@ int gui_run(int argc, char **argv)
     app.det.words = NULL;
     app.det.nwords = 0;
     app.det.result = NULL;
+
+    app.work.panel = NULL;
+    app.work.grid_text = NULL;
+    app.work.words_text = NULL;
 
     init_window(&argc, &argv, &app.window);
     if (image_init() != 0)
