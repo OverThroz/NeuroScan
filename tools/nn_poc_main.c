@@ -32,7 +32,7 @@ double sigmoid_derivative(double x) {
 }
 
 // Generates a random number between -1 and 1
-double random_weight() {
+double random_weight(void) {
     return ((double)rand() / RAND_MAX) * 2.0 - 1.0;
 }
 
@@ -120,7 +120,7 @@ void train(NeuralNetwork *nn, double inputs[INPUT_SIZE], double target) {
 }
 
 // --- MAIN ---
-int main() {
+int main(void) {
     NeuralNetwork nn;
     init_network(&nn);
 

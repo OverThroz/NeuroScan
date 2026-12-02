@@ -21,7 +21,7 @@ typedef struct {
 } NeuralNetwork; // J'ai renommé OCRNetwork en NeuralNetwork pour faire plus standard
 
 // Initialisation et libération
-NeuralNetwork *nn_init();
+NeuralNetwork *nn_init(void);
 void nn_free(NeuralNetwork *nn);
 
 // Entraînement et Prédiction

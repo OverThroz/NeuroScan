@@ -46,7 +46,7 @@ static size_t save_list_letters(SDL_Surface *bw, struct box list)
 {
 	size_t nb_words = 0;
 	size_t nb_saved = 0;
-	struct box *words = seg_split_rows(bw, list, &nb_words);
+	struct box *words = seg_find_word_columns(bw, list, &nb_words);
 
 	if (words == NULL)
 	{

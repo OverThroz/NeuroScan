@@ -40,3 +40,12 @@ out_*.png
 
 # Personal access token
 .token
+segment_main
+
+
+# New binaries and generated files
+/neuroscan
+/nn_train
+weights.bin
+resultat_final.png
+debug_bw.png
