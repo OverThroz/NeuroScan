@@ -180,6 +180,5 @@ clean:
 	$(TEST_SOLVER_BIN) $(TEST_RECON_BIN) $(TEST_RENDER_BIN) \
 	$(TEST_SEG_BIN) $(PREPRO_BIN) $(NN_POC_BIN) $(NN_TRAIN_BIN) \
 	$(APP_BIN) $(GUI_BIN) $(EXTRACT_CELLS_BIN) $(BUILD_DATASET_BIN) \
-	$(TEST_OCR_BIN)	out out_gray.png out_bw.png out_rotated.png \
+	$(TEST_OCR_BIN) out out_gray.png out_bw.png out_rotated.png \
 	resultat_final.png debug_bw.png
-

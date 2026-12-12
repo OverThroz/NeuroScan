@@ -3,11 +3,18 @@
 #include <stdlib.h>
 #include <math.h>
 #include <time.h>
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_image.h>
+#include <string.h>
+
+
+
+static NeuralNetwork *global_nn = NULL;
 
 // Taux d'apprentissage très bas pour être sûr que ça ne plante pas
 #define LR 0.001
 
-static double random_weight() { return ((double)rand() / RAND_MAX) * 0.1 - 0.05; }
+static double random_weight(void) { return ((double)rand() / RAND_MAX) * 0.1 - 0.05; }
 static double relu(double x) { return x > 0 ? x : 0; }
 static double relu_derivative(double x) { return x > 0 ? 1.0 : 0.0; }
 
@@ -19,7 +26,7 @@ static void softmax(double *input, double *output, int size) {
     for (int i = 0; i < size; i++) output[i] /= sum;
 }
 
-NeuralNetwork *nn_init() {
+NeuralNetwork *nn_init(void) {
     NeuralNetwork *nn = malloc(sizeof(NeuralNetwork));
     nn->input_size = INPUT_SIZE; nn->hidden_size = HIDDEN_SIZE; nn->output_size = OUTPUT_SIZE;
 
@@ -129,4 +136,60 @@ NeuralNetwork *nn_load(const char *filename) {
 }
 
 
-char ocr_image(const char *img_path) { (void)img_path; return '?'; }
+char ocr_image(const char *img_path) {
+    if (global_nn == NULL) {
+        global_nn = nn_load("weights.bin");
+        if (global_nn == NULL) return '?';
+    }
+
+    SDL_Surface *img = IMG_Load(img_path);
+    if (!img) return '?';
+
+    // Convertir au format ARGB8888
+    SDL_Surface *conv = SDL_ConvertSurfaceFormat(img, SDL_PIXELFORMAT_ARGB8888, 0);
+    Uint32 *pixels = (Uint32 *)conv->pixels;
+    int pitch = conv->pitch / 4;
+
+    double input[INPUT_SIZE];
+
+    // 1. Trouver la boîte englobante de la lettre (les pixels noirs)
+    int min_x = 28, max_x = 0, min_y = 28, max_y = 0;
+    for (int y = 0; y < 28; y++) {
+        for (int x = 0; x < 28; x++) {
+            Uint8 r, g, b, a;
+            SDL_GetRGBA(pixels[y * pitch + x], conv->format, &r, &g, &b, &a);
+            if (r < 128) {
+                if (x < min_x) min_x = x;
+                if (x > max_x) max_x = x;
+                if (y < min_y) min_y = y;
+                if (y > max_y) max_y = y;
+            }
+        }
+    }
+
+    // 2. Remplir le tableau (en recentrant si la lettre est trouvée)
+    if (max_x < min_x || max_y < min_y) {
+        for(int i = 0; i < INPUT_SIZE; i++) input[i] = 1.0;
+    } else {
+        int shift_x = 14 - (min_x + max_x) / 2;
+        int shift_y = 14 - (min_y + max_y) / 2;
+
+        for (int y = 0; y < 28; y++) {
+            for (int x = 0; x < 28; x++) {
+                int nx = x - shift_x;
+                int ny = y - shift_y;
+                if (nx >= 0 && nx < 28 && ny >= 0 && ny < 28) {
+                    Uint8 r, g, b, a;
+                    SDL_GetRGBA(pixels[ny * pitch + nx], conv->format, &r, &g, &b, &a);
+                    input[y * 28 + x] = (double)r / 255.0;
+                }
+            }
+        }
+    }
+    SDL_FreeSurface(conv);
+    SDL_FreeSurface(img);
+
+    double confidence;
+    char letter = nn_predict(global_nn, input, &confidence);
+    return letter;
+}

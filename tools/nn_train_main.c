@@ -27,7 +27,7 @@ void shuffle_dataset(double *inputs, int *labels, int n) {
     }
 }
 
-int main() {
+int main(void) {
     srand(time(NULL));
     // On augmente max_samples pour charger les ~10400 images
     int max_samples = 15000; 
@@ -58,3 +58,4 @@ int main() {
     free(inputs); free(labels); nn_free(nn);
     return 0;
 }
+

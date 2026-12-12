@@ -49,7 +49,7 @@ void surface_to_input(SDL_Surface *img, double *input) {
     SDL_FreeSurface(conv);
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) { (void)argc; (void)argv;
     if (argc != 2) { printf("Usage: %s <image>\n", argv[0]); return 1; }
     image_init();
 

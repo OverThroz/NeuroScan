@@ -25,7 +25,7 @@ typedef struct {
     double *vb2;
 } NeuralNetwork;
 
-NeuralNetwork *nn_init();
+NeuralNetwork *nn_init(void);
 void nn_free(NeuralNetwork *nn);
 void nn_train(NeuralNetwork *nn, double *input, int target_label);
 char nn_predict(NeuralNetwork *nn, double *input, double *confidence);
