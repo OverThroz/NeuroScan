@@ -480,6 +480,11 @@ static char vote_letter(struct app *app, struct box b, int square)
             continue;
         }
 
+        if (v == 0 && letter >= 'A' && letter <= 'Z' && confidence >= 0.95)
+        {
+            return letter;
+        }
+
         if (letter >= 'A' && letter <= 'Z')
         {
             score[letter - 'A'] += confidence;
@@ -513,8 +518,11 @@ static int letter_width(struct app *app)
 
         for (size_t l = 0; l < count && n < 1024; l++)
         {
-            widths[n] = letters[l].w;
-            n++;
+            if (letters[l].w >= 3)
+            {
+                widths[n] = letters[l].w;
+                n++;
+            }
         }
         free(letters);
     }
@@ -563,35 +571,41 @@ static void fill_texts(struct app *app)
         size_t count = 0;
         struct box *letters = seg_split_cols(app->img.rotated, app->det.words[k], &count);
 
-        if (letters ==NULL)
+        if (letters == NULL || count > 30)
         {
             gtk_text_buffer_insert_at_cursor(words, "?", -1);
         }
-
-        for (size_t l = 0 ; l < count ; l++)
+        else
         {
-            int parts = 1;
-
-            if (median > 0 && letters[l].w > 1.8 * median)
+            for (size_t l = 0 ; l < count ; l++)
             {
-                parts = (letters[l].w + median /2)/ median;
-            }
+                int parts = 1;
 
-            for (int q = 0; q < parts;q++)
-            {
-                struct box piece = letters[l];
-                char letter[2];
-                letter[0] = 0;
-                letter[1] = 0;
+                if (median >= 5 && letters[l].w > 1.8 * median)
+                {
+                    parts = (letters[l].w + median /2)/ median;
+                }
+                if (parts >3)
+                {
+                    parts = 3;
+                }
 
-                piece.x = letters[l].x + q * letters[l].w / parts;
-                piece.w = letters[l].w / parts;
-                letter[0] = vote_letter(app, piece, 1);
-                gtk_text_buffer_insert_at_cursor(words, letter, -1);
+                for (int q = 0; q < parts && letters[l].w >= 3;q++)
+                {
+                    struct box piece = letters[l];
+                    char letter[2];
+                    letter[0] = 0;
+                    letter[1] = 0;
+
+                    piece.x = letters[l].x + q * letters[l].w / parts;
+                    piece.w = letters[l].w / parts;
+                    letter[0] = vote_letter(app, piece, 1);
+                    gtk_text_buffer_insert_at_cursor(words, letter, -1);
+                }
             }
+            free(letters);
+            gtk_text_buffer_insert_at_cursor(words, "\n", -1);
         }
-        free(letters);
-        gtk_text_buffer_insert_at_cursor(words, "\n", -1);
     }
 }
 
@@ -786,6 +800,11 @@ static void on_next_clicked(GtkWidget *boutton, gpointer data)
             return;
         }
         free_solution(&app->solu);
+        gtk_label_set_text(GTK_LABEL(app->work.title), "Lecture des lettres...");
+        while (gtk_events_pending())
+        {
+            gtk_main_iteration();
+        }
         fill_texts(app);
         gtk_label_set_text(GTK_LABEL(app->work.status),"Vérifiez les lettres, puis cliquez sur Résoudre.");
     }
