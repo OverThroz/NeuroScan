@@ -9,32 +9,37 @@
 #define WORDLIST_H
 
 /*
-** Dynamic word list.
-** We keep track of the capacity to avoid realloc on every add.
-** count = current number of words, capacity = allocated size.
+** Dynamic list of target words with automatic capacity resizing.
 */
 typedef struct {
     int    count;
     int    capacity;
-    char **words; // Array of strings (char*)
+    char **words;
 } WordList;
 
 /*
-** Constructor: creates an empty list. If capacity <= 0, defaults to 1.
-** Destructor: frees each word string then the array.
+** Allocates an empty WordList with the given initial capacity (defaults to 1).
+** Returns NULL on allocation failure.
 */
 WordList *wordlist_create(int capacity);
+
+/*
+** Frees every stored word string and the WordList structure. Safe on NULL.
+*/
 void      wordlist_free(WordList *wl);
 
 /*
-** Adds a word. Performs a deep copy (strdup) so the caller
-** does not have to worry about the lifetime of the passed string.
-** Returns 0 on success, -1 on allocation error.
-** Handles automatic expansion (realloc) if the list is full.
+** Appends a deep copy of 'word' to the list, expanding capacity if needed.
+** Returns 0 on success, -1 on allocation failure.
 */
 int       wordlist_add(WordList *wl, const char *word);
 
-/* Retrieves a word by its index. Returns NULL if index is invalid. */
+/*
+** Returns a read-only pointer to the word at 'index', or NULL if out of range.
+*/
 const char *wordlist_get(const WordList *wl, int index);
 
-#endif // WORDLIST_H
+#endif /* WORDLIST_H */
+
+
+

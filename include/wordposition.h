@@ -9,25 +9,23 @@
 #define WORDPOSITION_H
 
 /*
-** Represents the coordinates of a found word.
-** CRUCIAL CONVENTION: x is the COLUMN, y is the ROW.
-** Indexing starts at 0.
-** The 'found' flag indicates if the search succeeded (1) or not (0).
-** The spec requires a strict output format like "(x0,y0)(x1,y1)".
+** Coordinates of a located word in the grid (0-indexed: x = col, y = row).
+** 'found' is 1 if the word was located, 0 otherwise.
 */
 typedef struct {
-    int x0, y0; // Start coordinates
-    int x1, y1; // End coordinates
-    int found;  // Boolean: 1 if found, 0 otherwise
+    int x0, y0;
+    int x1, y1;
+    int found;
 } WordPosition;
 
 /*
-** Associates a word (pointer to the WordList) with its position in the grid.
-** Used for final rendering by the GUI.
+** Associates a word string with its search result coordinates in the grid.
 */
 typedef struct {
     const char   *word;
     WordPosition  pos;
 } WordResult;
 
-#endif // WORDPOSITION_H
+#endif /* WORDPOSITION_H */
+
+

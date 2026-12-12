@@ -12,25 +12,24 @@
 #include "wordlist.h"
 
 /*
-** Takes the raw character matrix output by the OCR (Ibrahim) and
-** transforms it into a clean Grid structure for our project.
-** matrix: array of strings (e.g., char *matrix[] = {"CAT", "DOG"}).
+** Converts a raw 2D character matrix produced by OCR into a Grid structure.
+** Returns NULL on invalid dimensions or allocation failure.
 */
 Grid *recon_grid(char **matrix, int rows, int cols);
 
 /*
-** Does the same for the word list.
-** Takes an array of strings and builds the WordList.
+** Converts an array of recognized word strings into a WordList structure.
+** Returns NULL on allocation failure.
 */
 WordList *recon_wordlist(char **strings, int n);
 
 /*
-** BONUS / ROBUSTNESS: OCR error correction.
-** The neural network often confuses letters and numbers.
-** This function scans the grid and replaces common errors:
-** '0' -> 'O', '1' -> 'I', '5' -> 'S', '8' -> 'B', etc.
-** Returns the number of cells that were modified.
+** Post-processes the grid to fix common OCR digit-to-letter confusions
+** ('0' -> 'O', '1' -> 'I', '5' -> 'S', '8' -> 'B'). Returns modified count.
 */
 int recon_fix_ocr(Grid *g);
 
-#endif // RECONSTRUCTION_H
+#endif /* RECONSTRUCTION_H */
+
+
+

@@ -10,42 +10,46 @@
 
 /*
 ** Structure representing the word search grid.
-** Uses a dynamically allocated 2D array.
-** Note: the grid is indexed as [row][col].
+** Uses a dynamically allocated 2D array indexed as cells[row][col].
 */
 typedef struct {
     int   rows;
     int   cols;
-    char **cells; // Char matrix (e.g., cells[r][c] = 'A')
+    char **cells;
 } Grid;
 
 /*
-** Constructor / Destructor
-** grid_create : allocates the grid and initializes all cells to '\0'.
-**               Returns NULL if dimensions are invalid (<=0) or if
-**               memory allocation fails.
-** grid_free   : frees each row and then the main array. Safe on NULL.
+** Allocates a rows x cols grid and initializes all cells to '\0'.
+** Returns NULL if dimensions are invalid (<= 0) or on allocation failure.
 */
 Grid *grid_create(int rows, int cols);
+
+/*
+** Frees each row of the grid and then the main structure. Safe on NULL.
+*/
 void  grid_free(Grid *g);
 
 /*
-** Safe accessors.
-** Unlike direct access, these functions check the bounds.
-** grid_get : returns '\0' if out of bounds (prevents segfaults).
-** grid_set : writes the char only if within bounds.
+** Safe getter: returns the character at (row, col), or '\0' if out of bounds.
 */
 char  grid_get(const Grid *g, int row, int col);
+
+/*
+** Safe setter: writes character c at (row, col) if coordinates are in bounds.
+*/
 void  grid_set(Grid *g, int row, int col, char c);
 
 /*
-** File parsing (used by the CLI module).
-** Expected format: first line "rows cols", then lines of joined letters.
-** Returns NULL if the file is not found or malformed.
+** Loads a grid from a text file ("rows cols" header followed by letter rows).
+** Returns NULL if the file cannot be opened or is malformed.
 */
 Grid *grid_load(const char *path);
 
-/* Debug print to terminal */
+/*
+** Prints the grid dimensions and formatted letter matrix to stdout.
+*/
 void  grid_print(const Grid *g);
 
-#endif // GRID_H
+#endif /* GRID_H */
+
+
