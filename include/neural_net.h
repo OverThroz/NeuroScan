@@ -6,7 +6,7 @@
 #define INPUT_SIZE 784
 #define HIDDEN_SIZE 512    // Passage à 512 neurones
 #define OUTPUT_SIZE 26
-#define LEARNING_RATE 0.01
+#define LEARNING_RATE 0.005
 #define MOMENTUM 0.9       // Ajout du Momentum
 
 typedef struct {

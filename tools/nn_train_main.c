@@ -29,26 +29,32 @@ void shuffle_dataset(double *inputs, int *labels, int n) {
 
 int main() {
     srand(time(NULL));
-    int max_samples = 5000; 
+    // On augmente max_samples pour charger les ~10400 images
+    int max_samples = 15000; 
     double *inputs = malloc(max_samples * INPUT_SIZE * sizeof(double));
     int *labels = malloc(max_samples * sizeof(int));
 
+    printf("Chargement du dataset...\n");
     int num_samples = load_dataset("dataset.txt", inputs, labels, max_samples);
     if (num_samples == 0) { printf("Erreur dataset\n"); return 1; }
     
-    printf("Debut entrainement simple sur %d images...\n", num_samples);
+    printf("Debut entrainement sur %d images...\n", num_samples);
     NeuralNetwork *nn = nn_init();
-    int epochs = 30;
+    
+    // On augmente le nombre d'epochs pour qu'il apprenne mieux
+    int epochs = 50; 
 
     for (int epoch = 0; epoch < epochs; epoch++) {
         shuffle_dataset(inputs, labels, num_samples);
         for (int i = 0; i < num_samples; i++) {
             nn_train(nn, &inputs[i * INPUT_SIZE], labels[i]);
         }
-        printf("Epoch %d / 30 terminee.\n", epoch + 1);
+        printf("Epoch %d / %d terminee.\n", epoch + 1, epochs);
     }
 
     nn_save(nn, "weights.bin");
-    printf("Sauvegarde OK !\n");
+    printf("Modele sauvegarde !\n");
+    
+    free(inputs); free(labels); nn_free(nn);
     return 0;
 }
