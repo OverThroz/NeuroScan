@@ -49,3 +49,9 @@ segment_main
 weights.bin
 resultat_final.png
 debug_bw.png
+/gui
+/extract_cells
+/build_dataset
+/test_ocr
+*.exe
+grille_resolue.png
