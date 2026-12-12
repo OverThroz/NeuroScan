@@ -47,4 +47,6 @@ segment_main
 /nn_train
 weights.bin
 resultat_final.png
-debug_bw.png
+debug_bw.png*.exe
+*.bin
+dataset.txt
