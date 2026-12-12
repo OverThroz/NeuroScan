@@ -4,7 +4,8 @@
 #include <string.h>
 #include "image.h"
 
-int main(void) {
+int main(void)
+{
     image_init();
 
     FILE *dataset = fopen("dataset.txt", "w");
@@ -21,22 +22,18 @@ int main(void) {
 
         struct dirent *entry;
         while ((entry = readdir(dir)) != NULL) {
-            // Skip "." and ".." directories
             if (entry->d_name[0] == '.') continue;
 
             char file_path[512];
             sprintf(file_path, "%s/%s", folder_path, entry->d_name);
 
-            // Load the image using our custom wrapper
             SDL_Surface *img = image_load(file_path);
             if (!img) continue;
 
             Uint32 *pixels = (Uint32 *)img->pixels;
 
-            // Write the label (0 for A, 1 for B, etc.)
             fprintf(dataset, "%d ", label);
 
-            // Write the 784 pixels (28x28) normalized between 0.0 and 1.0
             for (int i = 0; i < 28 * 28; i++) {
                 Uint8 r, g, b, a;
                 SDL_GetRGBA(pixels[i], img->format, &r, &g, &b, &a);
@@ -55,3 +52,5 @@ int main(void) {
     printf("Dataset generated successfully!\n");
     return 0;
 }
+
+

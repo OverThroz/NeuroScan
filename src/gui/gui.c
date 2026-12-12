@@ -22,27 +22,26 @@
 #include <stdlib.h>
 #include <wchar.h>
 
-
 static const char *THEME_CSS =
-	"window { background-color: #0b1a33; color: #e6edf7; }"
-	"headerbar { background-image: none; background-color: #11284d;"
-	" border: none; box-shadow: none; }"
-	"headerbar button { color: #e6edf7; }"
-	".welcome-text { font-size: 20px; color: #94a3b8; }"
-	".import-button { background-image: none; background-color: #2f7df6;"
-	" color: #ffffff; border: none; box-shadow: none; text-shadow: none;"
-	" border-radius: 14px; padding: 22px 70px; margin-top: 40px;"
-	" font-size: 22px; font-weight: bold; }"
-	".import-button:hover { background-color: #5a9cff;"
-	" box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6); }"
-	".import-button:active { background-color: #1a46c4;"
+        "window { background-color: #0b1a33; color: #e6edf7; }"
+        "headerbar { background-image: none; background-color: #11284d;"
+        " border: none; box-shadow: none; }"
+        "headerbar button { color: #e6edf7; }"
+        ".welcome-text { font-size: 20px; color: #94a3b8; }"
+        ".import-button { background-image: none; background-color: #2f7df6;"
+        " color: #ffffff; border: none; box-shadow: none; text-shadow: none;"
+        " border-radius: 14px; padding: 22px 70px; margin-top: 40px;"
+        " font-size: 22px; font-weight: bold; }"
+        ".import-button:hover { background-color: #5a9cff;"
+        " box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6); }"
+        ".import-button:active { background-color: #1a46c4;"
                         " box-shadow: none; }"
     ".step-title { font-size: 22px; font-weight: bold; }"
     ".nav-button { padding: 10px 28px; font-size: 16px;}"
     ".solve-button {background-image: none; background-color: #2f7df6;"
     " color: #ffffff; border: none; box-shadow: none; text-shadow: none;"
-	" border-radius: 10px; padding: 10px; font-size: 16px;"
-	" font-weight: bold; }"
+        " border-radius: 10px; padding: 10px; font-size: 16px;"
+        " font-weight: bold; }"
     ".solve-button:hover {background-color: #5a9cff;}"
     ".status-text { color: #94a3b8;}";
 
@@ -50,15 +49,14 @@ static const char *THEME_CSS =
 
 static const Uint8 COLORS[NB_COLORS][3] =
 {
-
-    {230, 40, 40},  //rouge
-    {37, 99, 235},  //bleu
-    {22, 163, 74},  //vert
-    {234, 88, 12},  //orange
-    {147, 51, 234}, //violet
-    {219, 39, 119}, //rose
-    {13, 148, 136}, //turquoise
-    {161, 98, 7}    //marron
+    {230, 40, 40},
+    {37, 99, 235},
+    {22, 163, 74},
+    {234, 88, 12},
+    {147, 51, 234},
+    {219, 39, 119},
+    {13, 148, 136},
+    {161, 98, 7}
 };
 
 static const char *STEP_NAMES[STEP_COUNT] =
@@ -83,15 +81,12 @@ static GdkPixbuf *surface_to_pixbuf(SDL_Surface *surface)
         return NULL;
     }
     view = gdk_pixbuf_new_from_data(rgba->pixels, GDK_COLORSPACE_RGB,
-		TRUE, 8, rgba->w, rgba->h, rgba->pitch, NULL, NULL);
+                TRUE, 8, rgba->w, rgba->h, rgba->pitch, NULL, NULL);
     pixbuf = gdk_pixbuf_copy(view);
     g_object_unref(view);
     SDL_FreeSurface(rgba);
     return pixbuf;
-
 }
-
-
 
 static void show_surface(struct app *app, SDL_Surface *surface)
 {
@@ -111,7 +106,7 @@ static void show_surface(struct app *app, SDL_Surface *surface)
 
     scale = (double)IMAGE_MAX_WIDTH / surface->w;
     scale_h = (double)IMAGE_MAX_HEIGHT / surface->h;
-    if (scale_h < scale) 
+    if (scale_h < scale)
     {
         scale = scale_h;
     }
@@ -125,13 +120,12 @@ static void show_surface(struct app *app, SDL_Surface *surface)
         width = 1;
         height = 1;
     }
-    scaled = gdk_pixbuf_scale_simple(full, width,height,
+    scaled = gdk_pixbuf_scale_simple(full, width, height,
                     GDK_INTERP_BILINEAR);
     g_object_unref(full);
     gtk_image_set_from_pixbuf(GTK_IMAGE(app->work.view), scaled);
     g_object_unref(scaled);
 }
-
 
 static SDL_Surface *step_surface(struct app *app)
 {
@@ -150,12 +144,12 @@ static SDL_Surface *step_surface(struct app *app)
         return app->img.rotated;
     }
 
-    if(app->step == STEP_DETECT)
+    if (app->step == STEP_DETECT)
     {
         return app->det.result;
     }
 
-    if(app->step == STEP_SOLVE)
+    if (app->step == STEP_SOLVE)
     {
         if (app->solu.result != NULL)
         {
@@ -187,9 +181,9 @@ static void draw_box(SDL_Surface *image, struct box b, Uint32 color)
     side.x = b.x;
     side.w = b.w;
     side.h = 2;
-    side.y =b.y;
+    side.y = b.y;
     SDL_FillRect(image, &side, color);
-    side.y = b.y + b.h -2;
+    side.y = b.y + b.h - 2;
     SDL_FillRect(image, &side, color);
 
     side.y = b.y;
@@ -197,9 +191,8 @@ static void draw_box(SDL_Surface *image, struct box b, Uint32 color)
     side.h = b.h;
     side.x = b.x;
     SDL_FillRect(image, &side, color);
-    side.x = b.x + b.w -2;
+    side.x = b.x + b.w - 2;
     SDL_FillRect(image, &side, color);
-
 }
 
 static void free_detection(struct detection *det)
@@ -257,13 +250,13 @@ static int detect(struct app *app)
     blue = SDL_MapRGB(det->result->format, 47, 125, 245);
     orange = SDL_MapRGB(det->result->format, 245, 150, 30);
 
-    for (int i = 0 ; i < det->rows *det->cols ; i++)
+    for (int i = 0; i < det->rows * det->cols; i++)
     {
         draw_box(det->result, det->cells[i], green);
     }
     draw_box(det->result, det->grid, red);
     draw_box(det->result, det->list, blue);
-    for (size_t i = 0; i < det->nwords ; i++)
+    for (size_t i = 0; i < det->nwords; i++)
     {
         struct box frame = det->words[i];
 
@@ -293,7 +286,7 @@ static void letter_to_input(SDL_Surface *small, double *input)
     {
         for (int x = 0; x < 28; x++)
         {
-            SDL_GetRGB(pixels[y*28+x], small->format, &r, &g, &b);
+            SDL_GetRGB(pixels[y * 28 + x], small->format, &r, &g, &b);
             if (r < 128)
             {
                 if (x < min_x)
@@ -320,32 +313,33 @@ static void letter_to_input(SDL_Surface *small, double *input)
     {
         for (int i = 0; i < INPUT_SIZE; i++)
         {
-            input[i] = 1.0 ;
+            input[i] = 1.0;
         }
-        return ;
+        return;
     }
 
-    shift_x = 14 - (min_x + max_x) /2;
-    shift_y = 14 - (min_y + max_y) /2;
-    for (int y = 0; y < 28 ; y++)
+    shift_x = 14 - (min_x + max_x) / 2;
+    shift_y = 14 - (min_y + max_y) / 2;
+    for (int y = 0; y < 28; y++)
     {
-        for (int x = 0 ; x < 28 ; x++)
+        for (int x = 0; x < 28; x++)
         {
             int old_x = x - shift_x;
             int old_y = y - shift_y;
 
-            input[y*28 +x] = 1.0;
+            input[y * 28 + x] = 1.0;
             if (old_x >= 0 && old_x < 28 && old_y >= 0 && old_y < 28)
             {
-                SDL_GetRGB(pixels[old_y *28 +old_x], small->format, &r, &g, &b);
-                input[y*28 +x] = r/255.0;
+                SDL_GetRGB(pixels[old_y * 28 + old_x],
+                           small->format, &r, &g, &b);
+                input[y * 28 + x] = r / 255.0;
             }
         }
     }
-
 }
 
-static char read_letter(struct app *app, struct box b, int square, double ratio, double *confidence)
+static char read_letter(struct app *app, struct box b, int square,
+                        double ratio, double *confidence)
 {
     SDL_Surface *cell;
     SDL_Surface *small;
@@ -380,15 +374,17 @@ static char read_letter(struct app *app, struct box b, int square, double ratio,
         {
             side = b.h;
         }
-        side = (int)(side*ratio);
+        side = (int)(side * ratio);
         w = side;
         h = side;
-        to.x = (side - b.w)/2;
-        to.y = (side - b.h)/2;
+        to.x = (side - b.w) / 2;
+        to.y = (side - b.h) / 2;
     }
 
-    cell = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888);
-    small = SDL_CreateRGBSurfaceWithFormat(0, 28, 28, 32, SDL_PIXELFORMAT_ARGB8888);
+    cell = SDL_CreateRGBSurfaceWithFormat(
+        0, w, h, 32, SDL_PIXELFORMAT_ARGB8888);
+    small = SDL_CreateRGBSurfaceWithFormat(
+        0, 28, 28, 32, SDL_PIXELFORMAT_ARGB8888);
     if (cell == NULL || small == NULL)
     {
         SDL_FreeSurface(cell);
@@ -405,21 +401,20 @@ static char read_letter(struct app *app, struct box b, int square, double ratio,
     SDL_FreeSurface(cell);
     SDL_FreeSurface(small);
     return letter;
-
 }
 
 static char vote_letter(struct app *app, struct box b, int square)
 {
     static const int MOVES[9][4] =
     {
-        {0,0,0,0}, {-1,-1,2,2}, {1,1,-2,-2},
-        {-2,-2,4,4}, {2,2,-4,-4}, {1,0,0,0},
-        {-1,0,0,0}, {0,1,0,0}, {0,-1,0,0}
+        {0, 0, 0, 0}, {-1, -1, 2, 2}, {1, 1, -2, -2},
+        {-2, -2, 4, 4}, {2, 2, -4, -4}, {1, 0, 0, 0},
+        {-1, 0, 0, 0}, {0, 1, 0, 0}, {0, -1, 0, 0}
     };
 
     static const double RATIOS[8] =
     {
-        1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0
+        1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0
     };
     double score[26] = {0};
     double confidence;
@@ -430,7 +425,7 @@ static char vote_letter(struct app *app, struct box b, int square)
     {
         return '?';
     }
-    for (int v = 0; v < 9;v++)
+    for (int v = 0; v < 9; v++)
     {
         if (square == 0)
         {
@@ -444,7 +439,7 @@ static char vote_letter(struct app *app, struct box b, int square)
         }
         else if (v < 8)
         {
-            letter = read_letter(app, b, 1, RATIOS[v],  &confidence);
+            letter = read_letter(app, b, 1, RATIOS[v], &confidence);
         }
         else
         {
@@ -462,7 +457,7 @@ static char vote_letter(struct app *app, struct box b, int square)
         }
     }
 
-    for (int i = 1; i < 26 ; i++)
+    for (int i = 1; i < 26; i++)
     {
         if (score[i] > score[best])
         {
@@ -485,7 +480,8 @@ static int letter_width(struct app *app)
     for (size_t k = 0; k < app->det.nwords; k++)
     {
         size_t count = 0;
-        struct box *letters = seg_split_cols(app->img.rotated, app->det.words[k], &count);
+        struct box *letters = seg_split_cols(
+            app->img.rotated, app->det.words[k], &count);
 
         for (size_t l = 0; l < count && n < 1024; l++)
         {
@@ -501,11 +497,8 @@ static int letter_width(struct app *app)
     {
         return 0;
     }
-    /* Sort the widths in ascending order, then take the middle value
-   (the median) as the usual width of a letter. */
     qsort(widths, n, sizeof(int), compare_int);
-    return widths[n/2];
-
+    return widths[n / 2];
 }
 
 static void fill_texts(struct app *app)
@@ -513,34 +506,34 @@ static void fill_texts(struct app *app)
     GtkTextBuffer *grid;
     GtkTextBuffer *words;
     int median;
-    //recupere le contenue de la zone de texte
+
     grid = gtk_text_view_get_buffer(GTK_TEXT_VIEW(app->work.grid_text));
     words = gtk_text_view_get_buffer(GTK_TEXT_VIEW(app->work.words_text));
 
-    //vide / remise 0
     gtk_text_buffer_set_text(grid, "", -1);
     gtk_text_buffer_set_text(words, "", -1);
 
-    for (int i = 0; i < app->det.rows ; i++)
+    for (int i = 0; i < app->det.rows; i++)
     {
-        for (int j = 0; j < app->det.cols;j++)
+        for (int j = 0; j < app->det.cols; j++)
         {
-
             char letter[2];
             letter[0] = 0;
             letter[1] = 0;
 
-            letter[0] = vote_letter(app, app->det.cells[i*app->det.cols+j], 0);;
+            letter[0] = vote_letter(
+                app, app->det.cells[i * app->det.cols + j], 0);
             gtk_text_buffer_insert_at_cursor(grid, letter, -1);
         }
-        gtk_text_buffer_insert_at_cursor(grid,"\n", -1);
+        gtk_text_buffer_insert_at_cursor(grid, "\n", -1);
     }
 
     median = letter_width(app);
-    for (size_t k = 0 ; k < app->det.nwords; k++)
+    for (size_t k = 0; k < app->det.nwords; k++)
     {
         size_t count = 0;
-        struct box *letters = seg_split_cols(app->img.rotated, app->det.words[k], &count);
+        struct box *letters = seg_split_cols(
+            app->img.rotated, app->det.words[k], &count);
 
         if (letters == NULL || count > 30)
         {
@@ -548,20 +541,20 @@ static void fill_texts(struct app *app)
         }
         else
         {
-            for (size_t l = 0 ; l < count ; l++)
+            for (size_t l = 0; l < count; l++)
             {
                 int parts = 1;
 
                 if (median >= 5 && letters[l].w > 1.8 * median)
                 {
-                    parts = (letters[l].w + median /2)/ median;
+                    parts = (letters[l].w + median / 2) / median;
                 }
-                if (parts >3)
+                if (parts > 3)
                 {
                     parts = 3;
                 }
 
-                for (int q = 0; q < parts && letters[l].w >= 3;q++)
+                for (int q = 0; q < parts && letters[l].w >= 3; q++)
                 {
                     struct box piece = letters[l];
                     char letter[2];
@@ -580,31 +573,30 @@ static void fill_texts(struct app *app)
     }
 }
 
-//modif
 static void update_step(struct app *app)
 {
     char *text;
 
-    text = g_strdup_printf("Étape %d / %d : %s", app->step +1,
+    text = g_strdup_printf("Étape %d / %d : %s", app->step + 1,
         STEP_COUNT, STEP_NAMES[app->step]);
     gtk_label_set_text(GTK_LABEL(app->work.title), text);
     g_free(text);
-    show_surface(app,step_surface(app));
+    show_surface(app, step_surface(app));
     gtk_widget_set_visible(app->work.panel, app->step == STEP_SOLVE);
     gtk_widget_set_visible(app->work.rotate_row, app->step == STEP_ROTATE);
-    gtk_widget_set_sensitive(app->work.prev, app->step > STEP_ORIGINAL); 
-    gtk_widget_set_sensitive(app->work.next, app->step < STEP_COUNT - 1); 
+    gtk_widget_set_sensitive(app->work.prev, app->step > STEP_ORIGINAL);
+    gtk_widget_set_sensitive(app->work.next, app->step < STEP_COUNT - 1);
     gtk_widget_set_sensitive(app->work.save, app->solu.result != NULL);
 }
 
 static GtkFileFilter *build_image_filter(void)
 {
-    GtkFileFilter *filter;  
+    GtkFileFilter *filter;
 
     filter = gtk_file_filter_new();
     gtk_file_filter_set_name(filter, "Images (PNG, JPEG, BMP)");
     gtk_file_filter_add_mime_type(filter, "image/png");
-    gtk_file_filter_add_mime_type(filter,"image/jpeg");
+    gtk_file_filter_add_mime_type(filter, "image/jpeg");
     gtk_file_filter_add_mime_type(filter, "image/bmp");
     return filter;
 }
@@ -614,12 +606,12 @@ static char *choose_image(GtkWindow *parent)
     GtkWidget *dialog;
     char *path = NULL;
 
-    dialog = gtk_file_chooser_dialog_new("Choisir une image", parent,      
-         GTK_FILE_CHOOSER_ACTION_OPEN, "_Annuler", GTK_RESPONSE_CANCEL,
-          "_Ouvrir",GTK_RESPONSE_ACCEPT,NULL);
+    dialog = gtk_file_chooser_dialog_new(
+        "Choisir une image", parent, GTK_FILE_CHOOSER_ACTION_OPEN,
+        "_Annuler", GTK_RESPONSE_CANCEL, "_Ouvrir", GTK_RESPONSE_ACCEPT, NULL);
 
-    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog),build_image_filter()); 
-    gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), "tests"); 
+    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog), build_image_filter());
+    gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), "tests");
 
     if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT)
     {
@@ -627,7 +619,6 @@ static char *choose_image(GtkWindow *parent)
     }
     gtk_widget_destroy(dialog);
     return path;
-
 }
 
 static void on_angle_changed(GtkRange *range, gpointer data)
@@ -649,7 +640,6 @@ static void on_angle_changed(GtkRange *range, gpointer data)
     show_surface(app, app->img.rotated);
 }
 
-
 static void on_auto_rotate_clicked(GtkWidget *button, gpointer data)
 {
     struct app *app = data;
@@ -660,12 +650,14 @@ static void on_auto_rotate_clicked(GtkWidget *button, gpointer data)
     gtk_range_set_value(GTK_RANGE(app->work.rotate_scale), -angle);
 }
 
-static void show_error(GtkWindow *parent , const char *message)
+static void show_error(GtkWindow *parent, const char *message)
 {
     GtkWidget *dialog;
 
-    dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_OK, "%s", message); 
-    gtk_dialog_run(GTK_DIALOG(dialog)); 
+    dialog = gtk_message_dialog_new(
+        parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR,
+        GTK_BUTTONS_OK, "%s", message);
+    gtk_dialog_run(GTK_DIALOG(dialog));
     gtk_widget_destroy(dialog);
 }
 
@@ -673,7 +665,9 @@ static void show_info(GtkWindow *parent, const char *message)
 {
     GtkWidget *dialog;
 
-    dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_INFO, GTK_BUTTONS_OK, "%s", message);
+    dialog = gtk_message_dialog_new(
+        parent, GTK_DIALOG_MODAL, GTK_MESSAGE_INFO,
+        GTK_BUTTONS_OK, "%s", message);
     gtk_dialog_run(GTK_DIALOG(dialog));
     gtk_widget_destroy(dialog);
 }
@@ -696,10 +690,10 @@ void on_clicked(GtkWidget *button, gpointer data)
         return;
     }
     surface = image_load(path);
-    if (surface == NULL) 
+    if (surface == NULL)
     {
         show_error(GTK_WINDOW(app->window),
-        "Ce fichier n'est pas une image lisible");
+            "Ce fichier n'est pas une image lisible");
         g_free(path);
         return;
     }
@@ -709,7 +703,8 @@ void on_clicked(GtkWidget *button, gpointer data)
     rotated = rotate_image(bw, 0.0);
     if (gray == NULL || bw == NULL || rotated == NULL)
     {
-        show_error(GTK_WINDOW(app->window), "Mémoire insuffisante pour traiter cette image.");
+        show_error(GTK_WINDOW(app->window),
+            "Mémoire insuffisante pour traiter cette image.");
         SDL_FreeSurface(surface);
         SDL_FreeSurface(gray);
         SDL_FreeSurface(rotated);
@@ -730,7 +725,7 @@ void on_clicked(GtkWidget *button, gpointer data)
     app->step = STEP_ORIGINAL;
     update_step(app);
 
-    name = g_path_get_basename(path); 
+    name = g_path_get_basename(path);
     text = g_strdup_printf("%s\n%d x %d pixels", name, surface->w, surface->h);
     gtk_label_set_text(GTK_LABEL(app->work.info), text);
     g_free(name);
@@ -746,10 +741,9 @@ static void on_prev_clicked(GtkWidget *boutton, gpointer data)
     (void)boutton;
     if (app->step > STEP_ORIGINAL)
     {
-        app->step = app->step -1;
+        app->step = app->step - 1;
         update_step(app);
     }
-
 }
 
 static void on_next_clicked(GtkWidget *boutton, gpointer data)
@@ -757,26 +751,29 @@ static void on_next_clicked(GtkWidget *boutton, gpointer data)
     struct app *app = data;
     (void)boutton;
 
-    if (app->step >= STEP_COUNT -1)
+    if (app->step >= STEP_COUNT - 1)
     {
         return;
     }
     if (app->step == STEP_ROTATE)
     {
-        if (detect(app) !=0)
+        if (detect(app) != 0)
         {
             show_error(GTK_WINDOW(app->window),
-            "Grille ou liste de mots introuvable. Redressez l'image avec le curseur, puis reessayer");
+                "Grille ou liste de mots introuvable. "
+                "Redressez l'image avec le curseur, puis reessayer");
             return;
         }
         free_solution(&app->solu);
-        gtk_label_set_text(GTK_LABEL(app->work.title), "Lecture des lettres...");
+        gtk_label_set_text(GTK_LABEL(app->work.title),
+            "Lecture des lettres...");
         while (gtk_events_pending())
         {
             gtk_main_iteration();
         }
         fill_texts(app);
-        gtk_label_set_text(GTK_LABEL(app->work.status),"Vérifiez les lettres, puis cliquez sur Résoudre.");
+        gtk_label_set_text(GTK_LABEL(app->work.status),
+            "Vérifiez les lettres, puis cliquez sur Résoudre.");
     }
     app->step = app->step + 1;
     update_step(app);
@@ -807,19 +804,17 @@ static char **read_lines(GtkWidget *view)
         }
         else
         {
-            for (int j = 0; line[i][j] != '\0' ; j++)
+            for (int j = 0; line[i][j] != '\0'; j++)
             {
                 line[i][j] = g_ascii_toupper(line[i][j]);
             }
             line[n] = line[i];
             n++;
         }
-
     }
     line[n] = NULL;
     return line;
 }
-
 
 static char *check_texts(struct app *app, char **grid, char **words)
 {
@@ -828,29 +823,35 @@ static char *check_texts(struct app *app, char **grid, char **words)
 
     if (row != app->det.rows)
     {
-        return g_strdup_printf("La grille doit avoir %d lignes,elle en a %d.", app->det.rows, row);
+        return g_strdup_printf(
+            "La grille doit avoir %d lignes,elle en a %d.",
+            app->det.rows, row);
     }
 
     for (int i = 0; i < row; i++)
-	{
-		int len = strlen(grid[i]);
+    {
+        int len = strlen(grid[i]);
 
-		if (len != app->det.cols)
-		{
-			return g_strdup_printf("La ligne %d contient %d lettres au lieu de %d.", i + 1, len, app->det.cols);
-		}
-		for (int j = 0; j < len; j++)
-		{
-			if (g_ascii_isalpha(grid[i][j]) == FALSE)
-			{
-				unknown++;
-			}
-		}
-	}
+        if (len != app->det.cols)
+        {
+            return g_strdup_printf(
+                "La ligne %d contient %d lettres au lieu de %d.",
+                i + 1, len, app->det.cols);
+        }
+        for (int j = 0; j < len; j++)
+        {
+            if (g_ascii_isalpha(grid[i][j]) == FALSE)
+            {
+                unknown++;
+            }
+        }
+    }
 
     if (unknown > 0)
     {
-        return g_strdup_printf("Il reste %d lettres inconnues dans la grille. Remplacez les ? par les bonnes lettres.", unknown);
+        return g_strdup_printf(
+            "Il reste %d lettres inconnues dans la grille. "
+            "Remplacez les ? par les bonnes lettres.", unknown);
     }
 
     if (words[0] == NULL)
@@ -859,20 +860,22 @@ static char *check_texts(struct app *app, char **grid, char **words)
     }
 
     for (int i = 0; words[i] != NULL; i++)
-	{
-		for (int j = 0; words[i][j] != '\0'; j++)
-		{
-			if (g_ascii_isalpha(words[i][j]) == FALSE)
-			{
-				return g_strdup_printf("Le mot %d contient un caractère qui n'est pas une lettre.", i + 1);
-			}
-		}
-	}
-	return NULL;
-
+    {
+        for (int j = 0; words[i][j] != '\0'; j++)
+        {
+            if (g_ascii_isalpha(words[i][j]) == FALSE)
+            {
+                return g_strdup_printf(
+                    "Le mot %d contient un caractère "
+                    "qui n'est pas une lettre.", i + 1);
+            }
+        }
+    }
+    return NULL;
 }
 
-static int solve(struct app *app, char **grid, char **words, int nwords, char **legend)
+static int solve(struct app *app, char **grid, char **words,
+                 int nwords, char **legend)
 {
     Grid *g;
     WordList *wl;
@@ -908,7 +911,7 @@ static int solve(struct app *app, char **grid, char **words, int nwords, char **
     geom.cell_h = (double)app->det.grid.h / app->det.rows;
 
     *legend = g_strdup("");
-    for (int i = 0; i < nwords ; i++)
+    for (int i = 0; i < nwords; i++)
     {
         const Uint8 *c = COLORS[i % NB_COLORS];
         char *line;
@@ -920,15 +923,21 @@ static int solve(struct app *app, char **grid, char **words, int nwords, char **
             double y0 = geom.origin_y + (p.y0 + 0.5) * geom.cell_h;
             double x1 = geom.origin_x + (p.x1 + 0.5) * geom.cell_w;
             double y1 = geom.origin_y + (p.y1 + 0.5) * geom.cell_h;
-            Uint32 color = SDL_MapRGB(app->solu.result->format, c[0], c[1], c[2]);
-            draw_capsule(app->solu.result, x0, y0, x1, y1, geom.cell_h * 0.55, color);
-            found ++;
+            Uint32 color = SDL_MapRGB(
+                app->solu.result->format, c[0], c[1], c[2]);
+            draw_capsule(app->solu.result, x0, y0, x1, y1,
+                         geom.cell_h * 0.55, color);
+            found++;
 
-            line = g_strdup_printf("%s<span foreground=\"#%02x%02x%02x\">● %s</span>\n",*legend, c[0],c[1],c[2],words[i]);
+            line = g_strdup_printf(
+                "%s<span foreground=\"#%02x%02x%02x\">● %s</span>\n",
+                *legend, c[0], c[1], c[2], words[i]);
         }
         else
         {
-            line = g_strdup_printf("%s<span foreground=\"#64748b\"><s>%s</s></span>\n", *legend,words[i]);
+            line = g_strdup_printf(
+                "%s<span foreground=\"#64748b\"><s>%s</s></span>\n",
+                *legend, words[i]);
         }
 
         g_free(*legend);
@@ -956,14 +965,16 @@ static void on_solve_clicked(GtkWidget *button, gpointer data)
     {
         int nwords = g_strv_length(words);
         char *legend;
-        int found = solve(app, grid, words, nwords,&legend);
+        int found = solve(app, grid, words, nwords, &legend);
         if (found < 0)
         {
-            message = g_strdup("Impossible de résoudre la grille (mémoire insuffisante).");
+            message = g_strdup(
+                "Impossible de résoudre la grille (mémoire insuffisante).");
         }
         else
         {
-            char *message_V2 = g_strdup_printf("%d mots trouvés sur %d. \n\n%s", found,nwords,legend);
+            char *message_V2 = g_strdup_printf(
+                "%d mots trouvés sur %d. \n\n%s", found, nwords, legend);
             gtk_label_set_markup(GTK_LABEL(app->work.status), message_V2);
             show_surface(app, app->solu.result);
             g_free(message_V2);
@@ -990,9 +1001,14 @@ static void on_save_clicked(GtkWidget *button, gpointer data)
     char *message;
 
     (void)button;
-    dialog = gtk_file_chooser_dialog_new("Enregistrer la grille résolue",GTK_WINDOW(app->window), GTK_FILE_CHOOSER_ACTION_SAVE,"_Annuler", GTK_RESPONSE_CANCEL,"_Enregistrer", GTK_RESPONSE_ACCEPT, NULL);
-    gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dialog), TRUE);
-    gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(dialog),"grille_resolue.png");
+    dialog = gtk_file_chooser_dialog_new(
+        "Enregistrer la grille résolue", GTK_WINDOW(app->window),
+        GTK_FILE_CHOOSER_ACTION_SAVE, "_Annuler", GTK_RESPONSE_CANCEL,
+        "_Enregistrer", GTK_RESPONSE_ACCEPT, NULL);
+    gtk_file_chooser_set_do_overwrite_confirmation(
+        GTK_FILE_CHOOSER(dialog), TRUE);
+    gtk_file_chooser_set_current_name(
+        GTK_FILE_CHOOSER(dialog), "grille_resolue.png");
 
     if (gtk_dialog_run(GTK_DIALOG(dialog)) != GTK_RESPONSE_ACCEPT)
     {
@@ -1002,17 +1018,17 @@ static void on_save_clicked(GtkWidget *button, gpointer data)
     path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
     gtk_widget_destroy(dialog);
 
-
     if (g_str_has_suffix(path, ".png") == FALSE)
     {
-        char *with_ext = g_strconcat(path,".png",NULL);
+        char *with_ext = g_strconcat(path, ".png", NULL);
         g_free(path);
         path = with_ext;
     }
 
     if (image_save(app->solu.result, path) != 0)
     {
-        show_error(GTK_WINDOW(app->window),"Impossible d'enregistrer l'image à cet endroit.");
+        show_error(GTK_WINDOW(app->window),
+            "Impossible d'enregistrer l'image à cet endroit.");
     }
     else
     {
@@ -1028,11 +1044,12 @@ static void on_save_clicked(GtkWidget *button, gpointer data)
 GtkWidget *build_welcome(struct app *app)
 {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
-    gtk_widget_set_halign(box, GTK_ALIGN_CENTER); // centre horizontal
-    gtk_widget_set_valign(box, GTK_ALIGN_CENTER); // centre vertical
+    gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(box, GTK_ALIGN_CENTER);
 
     GError *error = NULL;
-    GdkPixbuf *pixbuf = gdk_pixbuf_new_from_file_at_scale("src/gui/data.png",400,-1, TRUE, &error);
+    GdkPixbuf *pixbuf = gdk_pixbuf_new_from_file_at_scale(
+        "src/gui/data.png", 400, -1, TRUE, &error);
     if (pixbuf == NULL)
     {
         warnx("logo: %s", error->message);
@@ -1047,23 +1064,22 @@ GtkWidget *build_welcome(struct app *app)
 
     GtkWidget *text = gtk_label_new("Résolvez une grille de mots cachés "
                                     "à partir d'une simple image");
-    gtk_style_context_add_class(gtk_widget_get_style_context(text), "welcome-text");
-    gtk_container_add(GTK_CONTAINER(box),text);
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(text), "welcome-text");
+    gtk_container_add(GTK_CONTAINER(box), text);
 
-    //Bouton
     GtkWidget *button = gtk_button_new_with_label("Importer une image");
-    g_signal_connect(button, "clicked", G_CALLBACK(on_clicked),
-                            app);
-    gtk_style_context_add_class(gtk_widget_get_style_context(button),
-                                "import-button");
+    g_signal_connect(button, "clicked", G_CALLBACK(on_clicked), app);
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(button), "import-button");
     gtk_widget_set_halign(button, GTK_ALIGN_CENTER);
     gtk_container_add(GTK_CONTAINER(box), button);
-
 
     return box;
 }
 
-static GtkWidget *build_text_area(const char *title, GtkWidget **text_view, int height)
+static GtkWidget *build_text_area(const char *title,
+                                  GtkWidget **text_view, int height)
 {
     GtkWidget *box;
     GtkWidget *label;
@@ -1078,13 +1094,12 @@ static GtkWidget *build_text_area(const char *title, GtkWidget **text_view, int 
     *text_view = gtk_text_view_new();
     gtk_text_view_set_monospace(GTK_TEXT_VIEW(*text_view), TRUE);
 
-    scroll = gtk_scrolled_window_new(NULL,NULL);
+    scroll = gtk_scrolled_window_new(NULL, NULL);
     gtk_widget_set_size_request(scroll, 280, height);
     gtk_container_add(GTK_CONTAINER(scroll), *text_view);
     gtk_container_add(GTK_CONTAINER(box), scroll);
 
-    return  box;;
-
+    return box;
 }
 
 GtkWidget *build_work(struct app *app)
@@ -1092,30 +1107,26 @@ GtkWidget *build_work(struct app *app)
     GtkWidget *box;
     GtkWidget *bar;
     GtkWidget *change;
-
     GtkWidget *solve;
-
     GtkWidget *row;
     GtkWidget *auto_rotate;
-
     GtkWidget *middle;
     GtkWidget *area;
 
-    //boite principale
-    box = gtk_box_new(GTK_ORIENTATION_VERTICAL,16);
+    box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 16);
     gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
     gtk_widget_set_valign(box, GTK_ALIGN_CENTER);
 
     app->work.title = gtk_label_new("");
-    gtk_style_context_add_class(gtk_widget_get_style_context(app->work.title), "step-title");
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(app->work.title), "step-title");
     gtk_container_add(GTK_CONTAINER(box), app->work.title);
 
-    //image a gauche, zones de texte a droite
     middle = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 16);
     gtk_widget_set_halign(middle, GTK_ALIGN_CENTER);
 
     app->work.view = gtk_image_new();
-	gtk_container_add(GTK_CONTAINER(middle), app->work.view);
+    gtk_container_add(GTK_CONTAINER(middle), app->work.view);
 
     app->work.panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
     area = build_text_area("Grille", &app->work.grid_text, 260);
@@ -1125,23 +1136,27 @@ GtkWidget *build_work(struct app *app)
     gtk_container_add(GTK_CONTAINER(middle), app->work.panel);
 
     solve = gtk_button_new_with_label("Résoudre");
-    gtk_style_context_add_class(gtk_widget_get_style_context(solve), "solve-button");
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(solve), "solve-button");
     g_signal_connect(solve, "clicked", G_CALLBACK(on_solve_clicked), app);
     gtk_container_add(GTK_CONTAINER(app->work.panel), solve);
 
     app->work.save = gtk_button_new_with_label("Enregistrer l'image");
-    gtk_style_context_add_class(gtk_widget_get_style_context(app->work.save), "nav-button");
-    g_signal_connect(app->work.save, "clicked", G_CALLBACK(on_save_clicked), app);
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(app->work.save), "nav-button");
+    g_signal_connect(app->work.save, "clicked",
+                     G_CALLBACK(on_save_clicked), app);
     gtk_container_add(GTK_CONTAINER(app->work.panel), app->work.save);
 
-    app->work.status = gtk_label_new("Vérifiez les lettres, puis cliquez sur résoudre");
-    gtk_label_set_line_wrap(GTK_LABEL(app->work.status),TRUE);
-    gtk_label_set_max_width_chars(GTK_LABEL(app->work.status),30);
-    gtk_style_context_add_class(gtk_widget_get_style_context(app->work.status), "status-text");
+    app->work.status = gtk_label_new(
+        "Vérifiez les lettres, puis cliquez sur résoudre");
+    gtk_label_set_line_wrap(GTK_LABEL(app->work.status), TRUE);
+    gtk_label_set_max_width_chars(GTK_LABEL(app->work.status), 30);
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(app->work.status), "status-text");
     gtk_container_add(GTK_CONTAINER(app->work.panel), app->work.status);
 
     gtk_container_add(GTK_CONTAINER(box), middle);
-
 
     app->work.info = gtk_label_new("Aucune image");
     gtk_label_set_justify(GTK_LABEL(app->work.info), GTK_JUSTIFY_CENTER);
@@ -1155,41 +1170,44 @@ GtkWidget *build_work(struct app *app)
     gtk_scale_set_digits(GTK_SCALE(app->work.rotate_scale), 1);
     gtk_range_set_value(GTK_RANGE(app->work.rotate_scale), 0.0);
     gtk_widget_set_size_request(app->work.rotate_scale, 400, -1);
-    g_signal_connect(app->work.rotate_scale, "value-changed", G_CALLBACK(on_angle_changed), app);
+    g_signal_connect(app->work.rotate_scale, "value-changed",
+                     G_CALLBACK(on_angle_changed), app);
     gtk_container_add(GTK_CONTAINER(row), app->work.rotate_scale);
 
     auto_rotate = gtk_button_new_with_label("Redresser automatiquement");
-    gtk_style_context_add_class(gtk_widget_get_style_context(auto_rotate), "nav-button");
-    g_signal_connect(auto_rotate, "clicked", G_CALLBACK(on_auto_rotate_clicked), app);
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(auto_rotate), "nav-button");
+    g_signal_connect(auto_rotate, "clicked",
+                     G_CALLBACK(on_auto_rotate_clicked), app);
     gtk_container_add(GTK_CONTAINER(row), auto_rotate);
 
-    //la ligne n'est visible qu'a l'etape rotation
     gtk_widget_show(app->work.rotate_scale);
     gtk_widget_show(auto_rotate);
     gtk_widget_set_no_show_all(row, TRUE);
     app->work.rotate_row = row;
-    gtk_container_add(GTK_CONTAINER(box),row);
+    gtk_container_add(GTK_CONTAINER(box), row);
 
-    //bar horizontale
     bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
     gtk_widget_set_halign(bar, GTK_ALIGN_CENTER);
 
-    //changer image
     change = gtk_button_new_with_label("Changer d'image");
-    gtk_style_context_add_class(gtk_widget_get_style_context(change), "nav-button");
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(change), "nav-button");
     g_signal_connect(change, "clicked", G_CALLBACK(on_clicked), app);
     gtk_container_add(GTK_CONTAINER(bar), change);
 
-    //bouton precedent
     app->work.prev = gtk_button_new_with_label("Précédent");
-    gtk_style_context_add_class(gtk_widget_get_style_context(app->work.prev),"nav-button");
-    g_signal_connect(app->work.prev, "clicked", G_CALLBACK(on_prev_clicked), app);
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(app->work.prev), "nav-button");
+    g_signal_connect(app->work.prev, "clicked",
+                     G_CALLBACK(on_prev_clicked), app);
     gtk_container_add(GTK_CONTAINER(bar), app->work.prev);
 
-    //bouton suivant
     app->work.next = gtk_button_new_with_label("Suivant");
-    gtk_style_context_add_class(gtk_widget_get_style_context(app->work.next),"nav-button");
-    g_signal_connect(app->work.next, "clicked", G_CALLBACK(on_next_clicked), app);
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(app->work.next), "nav-button");
+    g_signal_connect(app->work.next, "clicked",
+                     G_CALLBACK(on_next_clicked), app);
     gtk_container_add(GTK_CONTAINER(bar), app->work.next);
 
     gtk_container_add(GTK_CONTAINER(box), bar);
@@ -1199,59 +1217,58 @@ GtkWidget *build_work(struct app *app)
 
 void load_theme(void)
 {
-    g_object_set(gtk_settings_get_default(),"gtk-application-prefer-dark-theme", TRUE, NULL);
-    GtkCssProvider *provider = gtk_css_provider_new(); // boite vide comme SDL_CreateRenderer
+    g_object_set(gtk_settings_get_default(),
+                 "gtk-application-prefer-dark-theme", TRUE, NULL);
+    GtkCssProvider *provider = gtk_css_provider_new();
     GError *error = NULL;
 
-    if (gtk_css_provider_load_from_data(provider, THEME_CSS, -1, &error) == FALSE)
+    if (gtk_css_provider_load_from_data(provider, THEME_CSS, -1, &error)
+        == FALSE)
     {
-        errx(EXIT_FAILURE, "load-theme: %s", error->message); //mesage dans la struct error
+        errx(EXIT_FAILURE, "load-theme: %s", error->message);
     }
 
-    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION); 
-    //gdk_screen_get_default : couche par defaut
-    //GTK_STYLE_PROVIDER : convertie au bon format
-    //GTK_STYLE_PROVIDER_PRIORITY_APPLICATION : modifier le theme avec les couleurs souhaitees
+    gtk_style_context_add_provider_for_screen(
+        gdk_screen_get_default(), GTK_STYLE_PROVIDER(provider),
+        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 
-    g_object_unref(provider); //fin de la fonction / libere l'object
+    g_object_unref(provider);
 }
-
 
 void init_window(int *argc, char ***argv, GtkWidget **window)
 {
-    if (gtk_init_check(argc,argv) == FALSE) // gtk pas NULL mais false si pas d'ecran
+    if (gtk_init_check(argc, argv) == FALSE)
     {
         errx(EXIT_FAILURE, "gtk_init: cannot open the display");
     }
 
-    *window = gtk_window_new(GTK_WINDOW_TOPLEVEL); //creer une nouvelle feunettre
-    if( *window == NULL)
+    *window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    if (*window == NULL)
     {
-        errx(EXIT_FAILURE,"gtk_window_new: cannot create the window");
+        errx(EXIT_FAILURE, "gtk_window_new: cannot create the window");
     }
 
     gtk_window_set_title(GTK_WINDOW(*window), "NeuroScan");
     gtk_window_set_default_size(GTK_WINDOW(*window), WINDOW_WIDTH,
-                                    WINDOW_HEIGHT);
-    g_signal_connect(*window, "destroy", G_CALLBACK(gtk_main_quit),NULL); //en gros auqdn on appelle destroy sa fere la fenetre
+                                WINDOW_HEIGHT);
+    g_signal_connect(*window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
 }
 
 int gui_run(int argc, char **argv)
 {
     struct app app;
     app.window = NULL;
-	app.stack = NULL;
-	app.step = STEP_ORIGINAL;
-	app.work.title = NULL;
-	app.work.view = NULL;
-	app.work.info = NULL;
-	app.work.prev = NULL;
-	app.work.next = NULL;
-	app.img.path = NULL;
-	app.img.original = NULL;
+    app.stack = NULL;
+    app.step = STEP_ORIGINAL;
+    app.work.title = NULL;
+    app.work.view = NULL;
+    app.work.info = NULL;
+    app.work.prev = NULL;
+    app.work.next = NULL;
+    app.img.path = NULL;
+    app.img.original = NULL;
 
     app.work.rotate_row = NULL;
-
     app.work.rotate_scale = NULL;
     app.img.gray = NULL;
     app.img.bw = NULL;
@@ -1285,18 +1302,16 @@ int gui_run(int argc, char **argv)
 
     app.stack = gtk_stack_new();
     gtk_stack_set_transition_type(GTK_STACK(app.stack),
-                            GTK_STACK_TRANSITION_TYPE_SLIDE_UP);
+                                  GTK_STACK_TRANSITION_TYPE_SLIDE_UP);
     gtk_stack_set_transition_duration(GTK_STACK(app.stack), 300);
 
     gtk_stack_add_named(GTK_STACK(app.stack), build_welcome(&app),
-                                         "welcome");
+                        "welcome");
     gtk_stack_add_named(GTK_STACK(app.stack), build_work(&app), "work");
 
-
-    gtk_container_add(GTK_CONTAINER(app.window), app.stack); //convertie widow et appel build_welcome
+    gtk_container_add(GTK_CONTAINER(app.window), app.stack);
     gtk_widget_show_all(app.window);
-	gtk_main(); // remplace  la boucle while de SDL
-
+    gtk_main();
 
     nn_free(app.nn);
     free_image(&app.img);
@@ -1305,3 +1320,4 @@ int gui_run(int argc, char **argv)
     image_quit();
     return EXIT_SUCCESS;
 }
+

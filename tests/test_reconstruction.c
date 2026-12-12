@@ -3,7 +3,6 @@
 
 int main(void)
 {
-    /* Matrix with OCR mistakes: '0' instead of 'O', '1' instead of 'I' */
     char *matrix[3] = { "CAT", "0OG", "123" };
     Grid *g = recon_grid(matrix, 3, 3);
 
@@ -23,3 +22,4 @@ int main(void)
     wordlist_free(wl);
     return 0;
 }
+

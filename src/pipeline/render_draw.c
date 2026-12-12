@@ -3,9 +3,9 @@
 #include "render.h"
 #include "wordposition.h"
 #include "image.h"
-#include <math.h>
 
-static double distance_segment(double x, double y, double x0, double y0, double x1, double y1)
+static double distance_segment(double x, double y, double x0, double y0,
+                               double x1, double y1)
 {
     double dx = x1 - x0;
     double dy = y1 - y0;
@@ -32,13 +32,13 @@ static double distance_segment(double x, double y, double x0, double y0, double 
     py = y0 + t * dy;
 
     return sqrt((x - px) * (x - px) + (y - py) * (y - py));
-
 }
 
-void draw_capsule(SDL_Surface *img, double x0, double y0, double x1, double y1, double r, Uint32 color)
+void draw_capsule(SDL_Surface *img, double x0, double y0,
+                  double x1, double y1, double r, Uint32 color)
 {
     Uint32 *pixels = img->pixels;
-    for (int y = 0 ; y < img->h ; y++)
+    for (int y = 0; y < img->h; y++)
     {
         for (int x = 0; x < img->w; x++)
         {
@@ -49,10 +49,8 @@ void draw_capsule(SDL_Surface *img, double x0, double y0, double x1, double y1, 
             }
         }
     }
-
 }
 
-/* Draw a rotated ellipse pixel by pixel */
 void draw_rotated_ellipse(SDL_Surface *surface, BBox box, Uint32 color) {
     double cx = box.x + box.w / 2.0;
     double cy = box.y + box.h / 2.0;
@@ -61,8 +59,10 @@ void draw_rotated_ellipse(SDL_Surface *surface, BBox box, Uint32 color) {
     double cos_a = cos(box.angle);
     double sin_a = sin(box.angle);
 
-    int min_x = (int)(cx - a - 5); int max_x = (int)(cx + a + 5);
-    int min_y = (int)(cy - b - 5); int max_y = (int)(cy + b + 5);
+    int min_x = (int)(cx - a - 5);
+    int max_x = (int)(cx + a + 5);
+    int min_y = (int)(cy - b - 5);
+    int max_y = (int)(cy + b + 5);
 
     if (min_x < 0) min_x = 0;
     if (min_y < 0) min_y = 0;
@@ -86,8 +86,8 @@ void draw_rotated_ellipse(SDL_Surface *surface, BBox box, Uint32 color) {
     }
 }
 
-/* Main function for Louis: draws results and saves the image */
-int draw_and_save(SDL_Surface *image, WordResult *results, int count, GridGeom geom, const char *out_path) {
+int draw_and_save(SDL_Surface *image, WordResult *results, int count,
+                  GridGeom geom, const char *out_path) {
     if (!image || !results) return -1;
     Uint32 red = SDL_MapRGB(image->format, 255, 0, 0);
 
@@ -99,3 +99,4 @@ int draw_and_save(SDL_Surface *image, WordResult *results, int count, GridGeom g
     }
     return image_save(image, out_path);
 }
+
