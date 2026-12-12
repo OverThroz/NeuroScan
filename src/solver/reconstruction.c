@@ -51,7 +51,6 @@ int recon_fix_ocr(Grid *g)
         for (int c = 0; c < g->cols; c++) {
             char ch = g->cells[r][c];
             char fixed = ch;
-            /* Common OCR confusions */
             if (ch == '0') fixed = 'O';
             else if (ch == '1') fixed = 'I';
             else if (ch == '5') fixed = 'S';
@@ -67,3 +66,5 @@ int recon_fix_ocr(Grid *g)
     }
     return changes;
 }
+
+
