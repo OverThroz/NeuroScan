@@ -46,6 +46,9 @@ SOLVER_MAIN_OBJ   = $(OBJ_DIR)/tools/solver_main.o
 PIPELINE_MAIN_OBJ = $(OBJ_DIR)/tools/pipeline_demo.o
 SEGMENT_MAIN_OBJ  = $(OBJ_DIR)/tools/segment_main.o
 PREPRO_MAIN_OBJ   = $(OBJ_DIR)/tools/preprocess_main.o
+EXTRACT_CELLS_OBJ  = $(OBJ_DIR)/tools/extract_cells.o
+BUILD_DATASET_OBJ  = $(OBJ_DIR)/tools/build_dataset.o
+TEST_OCR_OBJ      = $(OBJ_DIR)/tools/test_ocr.o
 
 # Application Main object (Created for S2 integration)
 APP_MAIN_OBJ      = $(OBJ_DIR)/tools/main_app.o
@@ -64,7 +67,9 @@ SEGMENT_BIN  = segment
 PREPRO_BIN   = preprocess
 NN_POC_BIN   = nn_poc
 NN_TRAIN_BIN = nn_train
-
+EXTRACT_CELLS_BIN = extract_cells
+BUILD_DATASET_BIN = build_dataset
+TEST_OCR_BIN = test_ocr
 # Main App
 APP_BIN = neuroscan
 
@@ -76,8 +81,10 @@ TEST_SEG_BIN    = test_segmentation
 .PHONY: all clean test
 
 # By default, build all main executables + the final app
-all: $(SOLVER_BIN) $(PIPELINE_BIN) $(SEGMENT_BIN) $(PREPRO_BIN) $(NN_POC_BIN) $(NN_TRAIN_BIN) $(APP_BIN)
-
+all: $(SOLVER_BIN) $(PIPELINE_BIN) \
+     $(SEGMENT_BIN) $(PREPRO_BIN) $(NN_POC_BIN) $(NN_TRAIN_BIN) $(APP_BIN) \
+     $(EXTRACT_CELLS_BIN) $(BUILD_DATASET_BIN) \
+	 $(TEST_OCR_BIN)
 # --- LINKING RULES ---
 
 $(SOLVER_BIN): $(SOLVER_OBJ) $(SOLVER_MAIN_OBJ)
@@ -96,6 +103,15 @@ $(NN_POC_BIN): $(NN_POC_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 $(NN_TRAIN_BIN): $(NN_OBJ) $(NN_TRAIN_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+$(EXTRACT_CELLS_BIN): $(EXTRACT_CELLS_OBJ) $(PREPRO_OBJ) $(SEG_OBJ) $(IMAGE_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+$(BUILD_DATASET_BIN): $(BUILD_DATASET_OBJ) $(IMAGE_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+$(TEST_OCR_BIN): $(TEST_OCR_OBJ) $(NN_OBJ) $(IMAGE_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 # La cible finale de l'application : branche tout ensemble !
@@ -143,5 +159,7 @@ clean:
 	rm -rf $(OBJ_DIR) $(SOLVER_BIN) $(PIPELINE_BIN) $(SEGMENT_BIN) \
 		$(TEST_SOLVER_BIN) $(TEST_RECON_BIN) $(TEST_RENDER_BIN) \
 		$(TEST_SEG_BIN) $(PREPRO_BIN) $(NN_POC_BIN) $(NN_TRAIN_BIN) \
-		$(APP_BIN) out out_gray.png out_bw.png out_rotated.png \
-		weights.bin resultat_final.png debug_bw.png
+		$(APP_BIN) $(EXTRACT_CELLS_BIN) $(BUILD_DATASET_BIN) \
+		out out_gray.png out_bw.png out_rotated.png \
+		weights.bin resultat_final.png debug_bw.png dataset.txt\
+		$(TEST_OCR_BIN)
