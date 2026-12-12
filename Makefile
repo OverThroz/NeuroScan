@@ -52,7 +52,11 @@ PIPELINE_MAIN_OBJ = $(OBJ_DIR)/tools/pipeline_demo.o
 SEGMENT_MAIN_OBJ  = $(OBJ_DIR)/tools/segment_main.o
 
 PREPRO_MAIN_OBJ   = $(OBJ_DIR)/tools/preprocess_main.o
-GUI_MAIN_OBJ      = $(OBJ_DIR)/tools/gui_main.o
+
+GUI_MAIN_OBJ 	  = $(OBJ_DIR)/tools/gui_main.o
+EXTRACT_CELLS_OBJ = $(OBJ_DIR)/tools/extract_cells.o
+BUILD_DATASET_BIN = $(OBJ_DIR)/tools/build_dataset.o
+TEST_OCR_OBJ 	  = $(OBJ_DIR)/tools/test_ocr.o
 
 # Application Main object (Created for S2 integration)
 APP_MAIN_OBJ      = $(OBJ_DIR)/tools/main_app.o
@@ -74,7 +78,9 @@ NN_POC_BIN = nn_poc
 GUI_BIN = gui
 
 NN_TRAIN_BIN = nn_train
-
+EXTRACT_CELLS_BIN = extract_cells
+BUILD_DATASET_BIN = build_dataset
+TEST_OCR_BIN = test_ocr
 # Main App
 APP_BIN = neuroscan
 
@@ -85,12 +91,10 @@ TEST_SEG_BIN    = test_segmentation
 
 .PHONY: all clean test
 
-# By default, build the main executables
-all: $(SOLVER_BIN) $(PIPELINE_BIN) $(SEGMENT_BIN) $(PREPRO_BIN) \
-	$(NN_POC_BIN) $(NN_TRAIN_BIN) $(APP_BIN) $(GUI_BIN)
-
-
-# --- LINKING RULES ---
+all: $(SOLVER_BIN) $(PIPELINE_BIN) \
+     $(SEGMENT_BIN) $(PREPRO_BIN) $(NN_POC_BIN) $(NN_TRAIN_BIN) $(APP_BIN) \
+     $(EXTRACT_CELLS_BIN) $(BUILD_DATASET_BIN) \
+	 $(TEST_OCR_BIN) $(GUI_BIN)
 
 $(SOLVER_BIN): $(SOLVER_OBJ) $(SOLVER_MAIN_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
@@ -110,9 +114,23 @@ $(NN_POC_BIN): $(NN_POC_OBJ)
 $(NN_TRAIN_BIN): $(NN_OBJ) $(NN_TRAIN_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
+$(EXTRACT_CELLS_BIN): $(EXTRACT_CELLS_OBJ) $(PREPRO_OBJ) $(SEG_OBJ) $(IMAGE_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+$(BUILD_DATASET_BIN): $(BUILD_DATASET_OBJ) $(IMAGE_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+$(TEST_OCR_BIN): $(TEST_OCR_OBJ) $(NN_OBJ) $(IMAGE_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
 # La cible finale de l'application : branche tout ensemble !
 $(APP_BIN): $(SOLVER_OBJ) $(SEG_OBJ) $(PREPRO_OBJ) $(IMAGE_OBJ) $(NN_OBJ) $(BRIDGE_OBJ) $(DRAW_OBJ) $(APP_MAIN_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+# Graphical interface
+$(GUI_BIN): $(GUI_OBJ) $(GUI_MAIN_OBJ) $(IMAGE_OBJ) $(PREPRO_OBJ) \
+	$(SEG_OBJ) $(SOLVER_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS) $(GTK_LIBS)
 
 $(TEST_SOLVER_BIN): $(SOLVER_OBJ) $(TEST_SOLVER_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
@@ -126,8 +144,6 @@ $(TEST_RENDER_BIN): $(SOLVER_OBJ) $(TEST_RENDER_OBJ)
 $(TEST_SEG_BIN): $(SEG_OBJ) $(PREPRO_OBJ) $(IMAGE_OBJ) $(TEST_SEG_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
-$(GUI_BIN): $(GUI_OBJ) $(GUI_MAIN_OBJ) $(IMAGE_OBJ) $(PREPRO_OBJ) $(SEG_OBJ)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS) $(GTK_LIBS)
 
 # --- COMPILATION RULES ---
 # Generic rule for src/ (solver, utils, preprocessing, segmentation, gui)
@@ -163,5 +179,7 @@ clean:
 	rm -rf $(OBJ_DIR) $(SOLVER_BIN) $(PIPELINE_BIN) $(SEGMENT_BIN) \
 	$(TEST_SOLVER_BIN) $(TEST_RECON_BIN) $(TEST_RENDER_BIN) \
 	$(TEST_SEG_BIN) $(PREPRO_BIN) $(NN_POC_BIN) $(NN_TRAIN_BIN) \
-	$(APP_BIN) $(GUI_BIN) out out_gray.png out_bw.png out_rotated.png \
-	weights.bin resultat_final.png debug_bw.png
+	$(APP_BIN) $(GUI_BIN) $(EXTRACT_CELLS_BIN) $(BUILD_DATASET_BIN) \
+	$(TEST_OCR_BIN)	out out_gray.png out_bw.png out_rotated.png \
+	resultat_final.png debug_bw.png
+

@@ -3,10 +3,11 @@
 
 #include <stddef.h>
 
-#define INPUT_SIZE 784   // 28x28 pixels
-#define HIDDEN_SIZE 128  // Couche cachée
-#define OUTPUT_SIZE 26   // A-Z
-#define LEARNING_RATE 0.01
+#define INPUT_SIZE 784
+#define HIDDEN_SIZE 512    // Passage à 512 neurones
+#define OUTPUT_SIZE 26
+#define LEARNING_RATE 0.005
+#define MOMENTUM 0.9       // Ajout du Momentum
 
 typedef struct {
     int input_size;
@@ -15,24 +16,21 @@ typedef struct {
     
     double **W1; 
     double *b1;
+    double **vW1; // Vitesse pour Momentum
+    double *vb1;
     
     double **W2;
     double *b2;
-} NeuralNetwork; // J'ai renommé OCRNetwork en NeuralNetwork pour faire plus standard
+    double **vW2;
+    double *vb2;
+} NeuralNetwork;
 
-// Initialisation et libération
-NeuralNetwork *nn_init(void);
+NeuralNetwork *nn_init();
 void nn_free(NeuralNetwork *nn);
-
-// Entraînement et Prédiction
 void nn_train(NeuralNetwork *nn, double *input, int target_label);
 char nn_predict(NeuralNetwork *nn, double *input, double *confidence);
-
-// Sauvegarde et chargement
 int nn_save(NeuralNetwork *nn, const char *filename);
 NeuralNetwork *nn_load(const char *filename);
+char ocr_image(const char *img_path);
 
-// La fonction demandée par ton camarade Louis
-char ocr_image(/* Image *img */ const char *img_path); 
-
-#endif // NEURAL_NET_H
+#endif
