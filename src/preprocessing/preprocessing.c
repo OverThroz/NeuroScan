@@ -232,24 +232,26 @@ SDL_Surface *median_filter(SDL_Surface *image, int radius)
 double detect_skew_angle(SDL_Surface *bw)
 {
     double best_angle = 0.0;
-    long max_score = -1;
+    double max_variance = -1.0;
     int w = bw->w;
     int h = bw->h;
     Uint32 *pixels = (Uint32 *)bw->pixels;
+    int pitch = bw->pitch / 4;
 
-    for (double angle = -45.0; angle <= 45.0; angle += 0.5) {
+    for (double angle = -45.0; angle <= 45.0; angle += 1.0) {
         double rad = angle * M_PI / 180.0;
         double cos_a = cos(rad);
         double sin_a = sin(rad);
+        
         int *row_sums = calloc(h, sizeof(int));
+        if (!row_sums) continue;
 
-        for (int y = 0; y < h; y++) {
+        for (int y = 0; y < h; y += 2) {
             for (int x = 0; x < w; x += 2) {
                 Uint8 r, g, b, a;
-                SDL_GetRGBA(pixels[y * w + x], bw->format, &r, &g, &b, &a);
-                if (r == 0) {
-                    double ny = -sin_a * (x - w / 2.0)
-                                + cos_a * (y - h / 2.0) + h / 2.0;
+                SDL_GetRGBA(pixels[y * pitch + x], bw->format, &r, &g, &b, &a);
+                if (r == 0) { 
+                    double ny = -sin_a * (x - w / 2.0) + cos_a * (y - h / 2.0) + h / 2.0;
                     int iy = (int)ny;
                     if (iy >= 0 && iy < h) {
                         row_sums[iy]++;
@@ -258,17 +260,24 @@ double detect_skew_angle(SDL_Surface *bw)
             }
         }
 
-        long score = 0;
+        double mean = 0.0;
+        for (int i = 0; i < h; i++) mean += row_sums[i];
+        mean /= h;
+        
+        double variance = 0.0;
         for (int i = 0; i < h; i++) {
-            score += (long)row_sums[i] * row_sums[i];
+            double diff = row_sums[i] - mean;
+            variance += diff * diff;
         }
+        variance /= h;
 
-        if (score > max_score) {
-            max_score = score;
+        if (variance > max_variance) {
+            max_variance = variance;
             best_angle = angle;
         }
         free(row_sums);
     }
+    
     return best_angle;
 }
 
