@@ -58,7 +58,7 @@ void process_image(const char *path, int img_index) {
     SDL_FreeSurface(img); SDL_FreeSurface(bw); SDL_FreeSurface(clean);
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) { (void)argc; (void)argv;
     image_init();
     
     // CRUCIAL: Create the "raw_cells" folder manually in your file explorer before running this!
