@@ -55,7 +55,7 @@ PREPRO_MAIN_OBJ   = $(OBJ_DIR)/tools/preprocess_main.o
 
 GUI_MAIN_OBJ 	  = $(OBJ_DIR)/tools/gui_main.o
 EXTRACT_CELLS_OBJ = $(OBJ_DIR)/tools/extract_cells.o
-BUILD_DATASET_BIN = $(OBJ_DIR)/tools/build_dataset.o
+BUILD_DATASET_OBJ = $(OBJ_DIR)/tools/build_dataset.o
 TEST_OCR_OBJ 	  = $(OBJ_DIR)/tools/test_ocr.o
 
 # Application Main object (Created for S2 integration)

@@ -5,7 +5,7 @@
 #include <time.h>
 
 // Taux d'apprentissage très bas pour être sûr que ça ne plante pas
-#define LR 0.001 
+#define LR 0.001
 
 static double random_weight() { return ((double)rand() / RAND_MAX) * 0.1 - 0.05; }
 static double relu(double x) { return x > 0 ? x : 0; }
@@ -89,7 +89,7 @@ void nn_train(NeuralNetwork *nn, double *input, int target_label) {
             nn->W1[i][j] -= LR * delta_hidden[j] * input[i];
         }
     }
-    
+
     for(int k = 0; k < OUTPUT_SIZE; k++) nn->b2[k] -= LR * delta_output[k];
     for(int j = 0; j < HIDDEN_SIZE; j++) nn->b1[j] -= LR * delta_hidden[j];
 }
@@ -118,12 +118,15 @@ int nn_save(NeuralNetwork *nn, const char *filename) {
 NeuralNetwork *nn_load(const char *filename) {
     FILE *f = fopen(filename, "rb"); if (!f) return NULL;
     NeuralNetwork *nn = nn_init();
-    for (int i = 0; i < INPUT_SIZE; i++) fread(nn->W1[i], sizeof(double), HIDDEN_SIZE, f);
-    fread(nn->b1, sizeof(double), HIDDEN_SIZE, f);
-    for (int i = 0; i < HIDDEN_SIZE; i++) fread(nn->W2[i], sizeof(double), OUTPUT_SIZE, f);
-    fread(nn->b2, sizeof(double), OUTPUT_SIZE, f);
-    fclose(f); return nn;
+    size_t n = 0;
+    for (int i = 0; i < INPUT_SIZE; i++) n+=fread(nn->W1[i], sizeof(double), HIDDEN_SIZE, f);
+    n += fread(nn->b1, sizeof(double),  HIDDEN_SIZE, f);
+    for (int i = 0; i < HIDDEN_SIZE; i++) n+=fread(nn->W2[i], sizeof(double), OUTPUT_SIZE, f);
+    n += fread(nn->b2, sizeof(double),  OUTPUT_SIZE, f);
+    fclose(f);
+    if (n != (size_t)INPUT_SIZE * HIDDEN_SIZE + HIDDEN_SIZE + (size_t)HIDDEN_SIZE * OUTPUT_SIZE + OUTPUT_SIZE) { nn_free(nn); return NULL;}
+    return nn;
 }
 
-static NeuralNetwork *global_nn = NULL;
-char ocr_image(const char *img_path) { return '?'; }
+
+char ocr_image(const char *img_path) { (void)img_path; return '?'; }

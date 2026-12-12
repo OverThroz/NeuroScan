@@ -33,22 +33,22 @@ void process_image(const char *path, int img_index) {
 
     int rows, cols;
     struct box *cells = seg_adaptive_cells(clean, grid, &rows, &cols);
-    
+
     if (cells) {
         for (int i = 0; i < rows * cols; i++) {
             // Extract the cell from the clean image
             SDL_Surface *cell_img = SDL_CreateRGBSurfaceWithFormat(0, cells[i].w, cells[i].h, 32, SDL_PIXELFORMAT_ARGB8888);
             SDL_Rect r = {cells[i].x, cells[i].y, cells[i].w, cells[i].h};
             SDL_BlitSurface(clean, &r, cell_img, NULL);
-            
+
             // Resize to 28x28 for the network
             SDL_Surface *small = resize_to_28(cell_img);
-            
+
             // Save the cell
             char out_path[256];
             sprintf(out_path, "raw_cells/img%d_cell%d.png", img_index, i);
             image_save(small, out_path);
-            
+
             SDL_FreeSurface(small);
             SDL_FreeSurface(cell_img);
         }
@@ -58,9 +58,9 @@ void process_image(const char *path, int img_index) {
     SDL_FreeSurface(img); SDL_FreeSurface(bw); SDL_FreeSurface(clean);
 }
 
-int main(int argc, char *argv[]) {
+int main(void) {
     image_init();
-    
+
     // CRUCIAL: Create the "raw_cells" folder manually in your file explorer before running this!
 
     // Process all 6 images using their exact filenames

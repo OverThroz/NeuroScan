@@ -13,19 +13,21 @@ void surface_to_input(SDL_Surface *img, double *input) {
     int min_x = 28, max_x = 0, min_y = 28, max_y = 0;
     for (int y = 0; y < 28; y++) {
         for (int x = 0; x < 28; x++) {
-            Uint8 r, g, b, a; 
+            Uint8 r, g, b, a;
             SDL_GetRGBA(pixels[y * pitch + x], conv->format, &r, &g, &b, &a);
-            if (r < 128) { 
-                if (x < min_x) min_x = x; if (x > max_x) max_x = x;
-                if (y < min_y) min_y = y; if (y > max_y) max_y = y;
+            if (r < 128) {
+                if (x < min_x) min_x = x;
+                if (x > max_x) max_x = x;
+                if (y < min_y) min_y = y;
+                if (y > max_y) max_y = y;
             }
         }
     }
-    
-    if (max_x < min_x || max_y < min_y) { 
-        for(int i=0; i<784; i++) input[i] = 1.0; 
+
+    if (max_x < min_x || max_y < min_y) {
+        for(int i=0; i<784; i++) input[i] = 1.0;
         SDL_FreeSurface(conv);
-        return; 
+        return;
     }
 
     int shift_x = 14 - (min_x + max_x) / 2;
@@ -33,14 +35,14 @@ void surface_to_input(SDL_Surface *img, double *input) {
 
     for (int y = 0; y < 28; y++) {
         for (int x = 0; x < 28; x++) {
-            int nx = x - shift_x; 
+            int nx = x - shift_x;
             int ny = y - shift_y;
             if (nx >= 0 && nx < 28 && ny >= 0 && ny < 28) {
-                Uint8 r, g, b, a; 
+                Uint8 r, g, b, a;
                 SDL_GetRGBA(pixels[ny * pitch + nx], conv->format, &r, &g, &b, &a);
                 input[y * 28 + x] = (double)r / 255.0;
             } else {
-                input[y * 28 + x] = 1.0; 
+                input[y * 28 + x] = 1.0;
             }
         }
     }
@@ -50,7 +52,7 @@ void surface_to_input(SDL_Surface *img, double *input) {
 int main(int argc, char *argv[]) {
     if (argc != 2) { printf("Usage: %s <image>\n", argv[0]); return 1; }
     image_init();
-    
+
     NeuralNetwork *nn = nn_load("weights.bin");
     if (!nn) { printf("Error loading weights.bin\n"); return 1; }
 
