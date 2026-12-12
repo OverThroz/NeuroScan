@@ -374,7 +374,7 @@ static void letter_to_input(SDL_Surface *small, double *input)
 
 }
 
-static char read_letter(struct app *app, struct box b, int square)
+static char read_letter(struct app *app, struct box b, int square, double ratio, double *confidence)
 {
     SDL_Surface *cell;
     SDL_Surface *small;
@@ -395,7 +395,6 @@ static char read_letter(struct app *app, struct box b, int square)
     int w = b.w;
     int h = b.h;
     double input[INPUT_SIZE];
-    double confidence;
     char letter;
 
     if (app->nn == NULL)
@@ -410,7 +409,7 @@ static char read_letter(struct app *app, struct box b, int square)
         {
             side = b.h;
         }
-        side = (int)(side*1.6);
+        side = (int)(side*ratio);
         w = side;
         h = side;
         to.x = (side - b.w)/2;
@@ -430,7 +429,7 @@ static char read_letter(struct app *app, struct box b, int square)
     SDL_BlitSurface(app->img.rotated, &from, cell, &to);
     SDL_BlitScaled(cell, NULL, small, NULL);
     letter_to_input(small, input);
-    letter = nn_predict(app->nn, input, &confidence);
+    letter = nn_predict(app->nn, input, confidence);
 
     SDL_FreeSurface(cell);
     SDL_FreeSurface(small);
@@ -438,10 +437,103 @@ static char read_letter(struct app *app, struct box b, int square)
 
 }
 
+static char vote_letter(struct app *app, struct box b, int square)
+{
+    static const int MOVES[9][4] =
+    {
+        {0,0,0,0}, {-1,-1,2,2}, {1,1,-2,-2},
+        {-2,-2,4,4}, {2,2,-4,-4}, {1,0,0,0},
+        {-1,0,0,0}, {0,1,0,0}, {0,-1,0,0}
+    };
+
+    static const double RATIOS[8] =
+    {
+        1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0
+    };
+    double score[26] = {0};
+    double confidence;
+    char letter;
+    int best = 0;
+
+    if (app->nn == NULL)
+    {
+        return '?';
+    }
+    for (int v = 0; v < 9;v++)
+    {
+        if (square == 0)
+        {
+            struct box moved = b;
+
+            moved.x += MOVES[v][0];
+            moved.y += MOVES[v][1];
+            moved.w += MOVES[v][2];
+            moved.h += MOVES[v][3];
+            letter = read_letter(app, moved, 0, 1.0, &confidence);
+        }
+        else if (v < 8)
+        {
+            letter = read_letter(app, b, 1, RATIOS[v],  &confidence);
+        }
+        else
+        {
+            continue;
+        }
+
+        if (letter >= 'A' && letter <= 'Z')
+        {
+            score[letter - 'A'] += confidence;
+        }
+    }
+
+    for (int i = 1; i < 26 ; i++)
+    {
+        if (score[i] > score[best])
+        {
+            best = i;
+        }
+    }
+    return 'A' + best;
+}
+
+static int compare_int(const void *a, const void *b)
+{
+    return *(const int *)a - *(const int *)b;
+}
+
+static int letter_width(struct app *app)
+{
+    int widths[1024];
+    int n = 0;
+
+    for (size_t k = 0; k < app->det.nwords; k++)
+    {
+        size_t count = 0;
+        struct box *letters = seg_split_cols(app->img.rotated, app->det.words[k], &count);
+
+        for (size_t l = 0; l < count && n < 1024; l++)
+        {
+            widths[n] = letters[l].w;
+            n++;
+        }
+        free(letters);
+    }
+    if (n == 0)
+    {
+        return 0;
+    }
+    /* Sort the widths in ascending order, then take the middle value
+   (the median) as the usual width of a letter. */
+    qsort(widths, n, sizeof(int), compare_int);
+    return widths[n/2];
+
+}
+
 static void fill_texts(struct app *app)
 {
     GtkTextBuffer *grid;
     GtkTextBuffer *words;
+    int median;
     //recupere le contenue de la zone de texte
     grid = gtk_text_view_get_buffer(GTK_TEXT_VIEW(app->work.grid_text));
     words = gtk_text_view_get_buffer(GTK_TEXT_VIEW(app->work.words_text));
@@ -459,29 +551,44 @@ static void fill_texts(struct app *app)
             letter[0] = 0;
             letter[1] = 0;
 
-            letter[0] = read_letter(app, app->det.cells[i*app->det.cols+j], 0);
+            letter[0] = vote_letter(app, app->det.cells[i*app->det.cols+j], 0);;
             gtk_text_buffer_insert_at_cursor(grid, letter, -1);
         }
         gtk_text_buffer_insert_at_cursor(grid,"\n", -1);
     }
 
+    median = letter_width(app);
     for (size_t k = 0 ; k < app->det.nwords; k++)
     {
         size_t count = 0;
         struct box *letters = seg_split_cols(app->img.rotated, app->det.words[k], &count);
 
-        if (letters == NULL)
+        if (letters ==NULL)
         {
-            gtk_text_buffer_insert_at_cursor(words, "?",-1);
+            gtk_text_buffer_insert_at_cursor(words, "?", -1);
         }
-        for (size_t l = 0; l < count; l++)
-        {
-            char letter[2];
-            letter[0] = 0;
-            letter[1] = 0;
 
-            letter[0] = read_letter(app, letters[l], 1);
-            gtk_text_buffer_insert_at_cursor(words, letter, -1);
+        for (size_t l = 0 ; l < count ; l++)
+        {
+            int parts = 1;
+
+            if (median > 0 && letters[l].w > 1.8 * median)
+            {
+                parts = (letters[l].w + median /2)/ median;
+            }
+
+            for (int q = 0; q < parts;q++)
+            {
+                struct box piece = letters[l];
+                char letter[2];
+                letter[0] = 0;
+                letter[1] = 0;
+
+                piece.x = letters[l].x + q * letters[l].w / parts;
+                piece.w = letters[l].w / parts;
+                letter[0] = vote_letter(app, piece, 1);
+                gtk_text_buffer_insert_at_cursor(words, letter, -1);
+            }
         }
         free(letters);
         gtk_text_buffer_insert_at_cursor(words, "\n", -1);
