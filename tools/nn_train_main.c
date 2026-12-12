@@ -30,7 +30,7 @@ void shuffle_dataset(double *inputs, int *labels, int n) {
 int main(void) {
     srand(time(NULL));
     // On augmente max_samples pour charger les ~10400 images
-    int max_samples = 15000; 
+    int max_samples = 10000; 
     double *inputs = malloc(max_samples * INPUT_SIZE * sizeof(double));
     int *labels = malloc(max_samples * sizeof(int));
 
@@ -42,7 +42,7 @@ int main(void) {
     NeuralNetwork *nn = nn_init();
     
     // On augmente le nombre d'epochs pour qu'il apprenne mieux
-    int epochs = 50; 
+    int epochs = 150; 
 
     for (int epoch = 0; epoch < epochs; epoch++) {
         shuffle_dataset(inputs, labels, num_samples);
