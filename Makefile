@@ -35,7 +35,10 @@ PREPRO_OBJ = $(OBJ_DIR)/preprocessing/preprocessing.o
 SEG_OBJ    = $(OBJ_DIR)/segmentation/segmentation.o
 
 # GUI objects
-GUI_OBJ = $(OBJ_DIR)/gui/gui.o
+GUI_OBJ = $(OBJ_DIR)/gui/gui.o \
+          $(OBJ_DIR)/gui/gui_ocr.o \
+          $(OBJ_DIR)/gui/gui_solve.o \
+          $(OBJ_DIR)/gui/gui_ui.o
 
 # Pipeline (Bridge) objects
 BRIDGE_OBJ = $(OBJ_DIR)/pipeline/ocr_bridge.o
