@@ -20,6 +20,7 @@
 #include <gtk/gtk.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 #include <wchar.h>
 
 static const char *THEME_CSS =
@@ -68,6 +69,9 @@ static const char *STEP_NAMES[STEP_COUNT] =
     "Détection",
     "Résolution"
 };
+
+static const int DIR_X[8] = {1, -1, 0, 0, 1, 1, -1, -1};
+static const int DIR_Y[8] = {0, 0, 1, -1, 1, -1, 1, -1};
 
 static GdkPixbuf *surface_to_pixbuf(SDL_Surface *surface)
 {
@@ -348,6 +352,50 @@ static void letter_to_input(SDL_Surface *small, double *input)
     }
 }
 
+static void shrink_letter(SDL_Surface *cell, SDL_Surface *small)
+{
+    Uint32 *in = cell->pixels;
+    Uint32 *out = small->pixels;
+    Uint32 black = SDL_MapRGB(small->format, 0, 0, 0);
+    Uint32 white = SDL_MapRGB(small->format, 255, 255, 255);
+    Uint8 r;
+    Uint8 g;
+    Uint8 b;
+
+    for (int y = 0; y < 28; y++)
+    {
+        for (int x = 0; x < 28; x++)
+        {
+            int x0 = x * cell->w / 28;
+            int x1 = (x + 1) * cell->w / 28;
+            int y0 = y * cell->h / 28;
+            int y1 = (y + 1) * cell->h / 28;
+
+            if (x1 == x0)
+            {
+                x1 = x0 + 1;
+            }
+            if (y1 == y0)
+            {
+                y1 = y0 + 1;
+            }
+            out[y * 28 + x] = white;
+            for (int yy = y0; yy < y1; yy++)
+            {
+                for (int xx = x0; xx < x1; xx++)
+                {
+                    SDL_GetRGB(in[yy * cell->w + xx], cell->format,
+                        &r, &g, &b);
+                    if (r < 128)
+                    {
+                        out[y * 28 + x] = black;
+                    }
+                }
+            }
+        }
+    }
+}
+
 static char read_letter(struct app *app, struct box b, int square,
                         double ratio, double *confidence)
 {
@@ -404,7 +452,14 @@ static char read_letter(struct app *app, struct box b, int square,
 
     SDL_FillRect(cell, NULL, SDL_MapRGB(cell->format, 255, 255, 255));
     SDL_BlitSurface(app->img.rotated, &from, cell, &to);
-    SDL_BlitScaled(cell, NULL, small, NULL);
+    if (square == 1)
+    {
+        shrink_letter(cell, small);
+    }
+    else
+    {
+        SDL_BlitScaled(cell, NULL, small, NULL);
+    }
     letter_to_input(small, input);
     letter = nn_predict(app->nn, input, confidence);
 
@@ -884,6 +939,64 @@ static char *check_texts(struct app *app, char **grid, char **words)
     return NULL;
 }
 
+static int count_diff(Grid *g, const char *word, int row, int col, int d)
+{
+    int diff = 0;
+
+    for (int k = 0; word[k] != '\0'; k++)
+    {
+        int r = row + k * DIR_Y[d];
+        int c = col + k * DIR_X[d];
+
+        if (r < 0 || c < 0 || r >= g->rows || c >= g->cols)
+        {
+            return -1;
+        }
+        if (g->cells[r][c] != word[k])
+        {
+            diff++;
+        }
+    }
+    return diff;
+}
+
+static WordPosition find_close_word(Grid *g, char *word)
+{
+    WordPosition p;
+    int len = (int)strlen(word);
+
+    p.found = 0;
+    if (len < 5)
+    {
+        return p;
+    }
+    for (int r = 0; r < g->rows && p.found == 0; r++)
+    {
+        for (int c = 0; c < g->cols && p.found == 0; c++)
+        {
+            for (int d = 0; d < 8 && p.found == 0; d++)
+            {
+                if (count_diff(g, word, r, c, d) == 1)
+                {
+                    p.found = 1;
+                    p.x0 = c;
+                    p.y0 = r;
+                    p.x1 = c + (len - 1) * DIR_X[d];
+                    p.y1 = r + (len - 1) * DIR_Y[d];
+                    for (int k = 0; k < len; k++)
+                    {
+                        int rr = r + k * DIR_Y[d];
+                        int cc = c + k * DIR_X[d];
+
+                        word[k] = g->cells[rr][cc];
+                    }
+                }
+            }
+        }
+    }
+    return p;
+}
+
 static int solve(struct app *app, char **grid, char **words,
                  int nwords, char **legend)
 {
@@ -925,6 +1038,11 @@ static int solve(struct app *app, char **grid, char **words,
     {
         const Uint8 *c = COLORS[i % NB_COLORS];
         char *line;
+
+        if (res[i].pos.found == 0)
+        {
+            res[i].pos = find_close_word(g, words[i]);
+        }
         if (res[i].pos.found == 1)
         {
             WordPosition p = res[i].pos;
