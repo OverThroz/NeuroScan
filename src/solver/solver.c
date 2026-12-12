@@ -5,8 +5,6 @@
 #include <string.h>
 #include <math.h>
 
-
-/* 8 directions: E, SE, S, SW, W, NW, N, NE. */
 static const int DX[8] = { 1,  1,  0, -1, -1, -1,  0,  1 };
 static const int DY[8] = { 0,  1,  1,  1,  0, -1, -1, -1 };
 
@@ -91,3 +89,5 @@ void solver_print_result(const WordResult *r, int quiet)
         printf("Not found\n");
     }
 }
+
+

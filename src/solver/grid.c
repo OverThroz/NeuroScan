@@ -81,16 +81,13 @@ Grid *grid_load(const char *path)
     int cols = 0;
     char **temp_cells = NULL;
 
-    /* Read the first line */
     if (fgets(line, sizeof(line), f) == NULL) {
         fclose(f);
         return NULL;
     }
-    
-    /* Remove newline characters */
+
     line[strcspn(line, "\r\n")] = '\0';
 
-    /* Check if the first line contains dimensions (e.g., "5 5") */
     int r, c;
     if (sscanf(line, "%d %d", &r, &c) == 2) {
         rows = r;
@@ -106,7 +103,6 @@ Grid *grid_load(const char *path)
             }
         }
     } else {
-        /* No header: the first line is the first row of the grid */
         cols = strlen(line);
         temp_cells = malloc(sizeof(char*));
         temp_cells[0] = calloc(cols + 1, sizeof(char));
@@ -117,8 +113,8 @@ Grid *grid_load(const char *path)
 
         while (fgets(line, sizeof(line), f)) {
             line[strcspn(line, "\r\n")] = '\0';
-            if (strlen(line) == 0) continue; /* Skip empty lines */
-            
+            if (strlen(line) == 0) continue;
+
             temp_cells = realloc(temp_cells, (rows + 1) * sizeof(char*));
             temp_cells[rows] = calloc(cols + 1, sizeof(char));
             for (int j = 0; j < cols && j < (int)strlen(line); j++) {
@@ -134,7 +130,6 @@ Grid *grid_load(const char *path)
         return NULL;
     }
 
-    /* Build the final Grid */
     Grid *g = grid_create(rows, cols);
     for (int i = 0; i < rows; i++) {
         for (int j = 0; j < cols; j++) {
@@ -146,7 +141,6 @@ Grid *grid_load(const char *path)
 
     return g;
 }
-
 
 void grid_print(const Grid *g)
 {
@@ -163,3 +157,5 @@ void grid_print(const Grid *g)
         putchar('\n');
     }
 }
+
+

@@ -13,7 +13,6 @@ static void usage(const char *prog)
     fprintf(stderr, "       %s <grid_file_with_words> [-q]\n", prog);
 }
 
-/* Load the list of words from the same file, after the grid. */
 static WordList *load_words_after_grid(const char *path, int rows)
 {
     FILE *f = fopen(path, "r");
@@ -53,7 +52,6 @@ int main(int argc, char **argv)
     }
 
     int quiet = 0;
-    /* Check for -q flag at the end */
     if (strcmp(argv[argc - 1], "-q") == 0) {
         quiet = 1;
         argc--;
@@ -67,11 +65,9 @@ int main(int argc, char **argv)
 
     WordList *wl = NULL;
     if (argc == 3) {
-        /* Spec format: ./solver grid word */
-        quiet = 1; /* Force strict format: (x0,y0)(x1,y1) */
+        quiet = 1;
         wl = wordlist_create(1);
         if (wl) {
-            /* Convert to uppercase for case-insensitive search */
             size_t len = strlen(argv[2]);
             char *word = malloc(len + 1);
             if (word) {
@@ -84,7 +80,6 @@ int main(int argc, char **argv)
             }
         }
     } else if (argc == 2) {
-        /* Legacy format for tests: reads word list from the file */
         wl = load_words_after_grid(argv[1], g->rows);
     } else {
         usage(argv[0]);
@@ -115,3 +110,4 @@ int main(int argc, char **argv)
     grid_free(g);
     return 0;
 }
+

@@ -11,12 +11,13 @@
 #include "solver.h"
 #include "render.h"
 
-/* Prototypes des fonctions de pont (ocr_bridge.c) */
 void load_letter_to_input(const char *img_path, double *input);
 char **build_char_matrix(int rows, int cols);
-int draw_and_save(SDL_Surface *image, WordResult *results, int count, GridGeom geom, const char *out_path);
+int draw_and_save(SDL_Surface *image, WordResult *results, int count,
+                  GridGeom geom, const char *out_path);
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv)
+{
     if (argc != 2) {
         printf("Usage: %s <image.png>\n", argv[0]);
         return 1;
@@ -39,7 +40,7 @@ int main(int argc, char **argv) {
         printf("Erreur: Grille non trouvee.\n");
         return 1;
     }
-    
+
     int rows = 0;
     int cols = 0;
     struct box *cells = seg_grid_cells(bw, grid_box, &rows, &cols);
@@ -48,11 +49,11 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    printf("Génération des images de lettres dans out/grid... (%dx%d)\n", rows, cols);
+    printf("Generation des images de lettres dans out/grid... (%dx%d)\n",
+           rows, cols);
     mkdir("out", 0777);
     mkdir("out/grid", 0777);
 
-    // Sauvegarde de chaque lettre
     for (int r = 0; r < rows; r++) {
         for (int c = 0; c < cols; c++) {
             char path[128];
@@ -62,7 +63,7 @@ int main(int argc, char **argv) {
     }
     free(cells);
 
-    printf("--- 4. OCR (Réseau de neurones) ---\n");
+    printf("--- 4. OCR (Reseau de neurones) ---\n");
     char **matrix = build_char_matrix(rows, cols);
 
     printf("--- 5. Reconstruction et Correction OCR ---\n");
@@ -70,18 +71,18 @@ int main(int argc, char **argv) {
     recon_fix_ocr(game_grid);
     grid_print(game_grid);
 
-    printf("--- 6. Résolution (Solver) ---\n");
-    // On utilise les mots présents dans l'image level_1_image_1.png
+    printf("--- 6. Resolution (Solver) ---\n");
     char *words[3] = { "IMAGINE", "RELAX", "COOL" };
     WordList *wl = recon_wordlist(words, 3);
     WordResult *results = solver_solve_all(game_grid, wl);
 
     printf("--- 7. Rendu et Sauvegarde ---\n");
-    GridGeom geom = { grid_box.x, grid_box.y, grid_box.w / cols, grid_box.h / rows };
+    GridGeom geom = {
+        grid_box.x, grid_box.y, grid_box.w / cols, grid_box.h / rows
+    };
     draw_and_save(img, results, wl->count, geom, "resultat_final.png");
-    printf("Image sauvegardée dans resultat_final.png !\n");
+    printf("Image sauvegardee dans resultat_final.png !\n");
 
-    // Nettoyage
     free(results);
     wordlist_free(wl);
     grid_free(game_grid);
@@ -94,3 +95,5 @@ int main(int argc, char **argv) {
 
     return 0;
 }
+
+

@@ -43,7 +43,6 @@ static void test_horizontal(void)
 
 static void test_vertical(void)
 {
-    /* CATS is placed vertically in column 0. */
     Grid *g = grid_create(4, 4);
     const char *rows[4] = { "CXXX", "AXXX", "TXXX", "SXXX" };
     for (int r = 0; r < 4; r++) {
@@ -61,7 +60,6 @@ static void test_vertical(void)
 
 static void test_diagonal(void)
 {
-    /* SNAK is placed on the SW diagonal from (3,0) to (0,3). */
     Grid *g = grid_create(4, 4);
     const char *rows[4] = { "ABCS", "DENF", "GAHI", "KJLM" };
     for (int r = 0; r < 4; r++) {
@@ -113,3 +111,5 @@ int main(void)
     printf("\n%d test(s) failed.\n", failures);
     return 1;
 }
+
+

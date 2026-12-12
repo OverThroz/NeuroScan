@@ -2,12 +2,10 @@
 #include <stdlib.h>
 #include <math.h>
 
-/* M_PI is not part of ISO C: define it when -std=c11 hides it. */
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
 #endif
 
-/* --- 1. GRAYSCALE CONVERSION --- */
 SDL_Surface *convert_to_grayscale(SDL_Surface *image)
 {
     if (image == NULL) return NULL;
@@ -30,7 +28,6 @@ SDL_Surface *convert_to_grayscale(SDL_Surface *image)
     return result;
 }
 
-/* --- 2. BINARIZATION (Otsu's method) --- */
 SDL_Surface *binarize_image(SDL_Surface *image)
 {
     if (image == NULL) return NULL;
@@ -72,7 +69,6 @@ SDL_Surface *binarize_image(SDL_Surface *image)
         }
     }
 
-    /* Force threshold to keep light grid lines */
     if (threshold < 180) {
         threshold = 180;
     }
@@ -88,7 +84,6 @@ SDL_Surface *binarize_image(SDL_Surface *image)
     return gray;
 }
 
-/* --- 3. IMAGE ROTATION --- */
 SDL_Surface *rotate_image(SDL_Surface *image, double angle_degrees)
 {
     if (image == NULL) return NULL;
@@ -136,7 +131,6 @@ SDL_Surface *rotate_image(SDL_Surface *image, double angle_degrees)
     return result;
 }
 
-
 SDL_Surface *histogram_equalization(SDL_Surface *image)
 {
     if (image == NULL) return NULL;
@@ -169,11 +163,12 @@ SDL_Surface *histogram_equalization(SDL_Surface *image)
     }
 
     Uint8 lookup[256];
+    int denom = total_pixels - cdf_min;
     for (int i = 0; i < 256; i++) {
-        if (total_pixels - cdf_min == 0) {
+        if (denom == 0) {
             lookup[i] = i;
         } else {
-            lookup[i] = (Uint8)(((cdf[i] - cdf_min) * 255) / (total_pixels - cdf_min));
+            lookup[i] = (Uint8)(((cdf[i] - cdf_min) * 255) / denom);
         }
     }
 
@@ -190,7 +185,8 @@ SDL_Surface *histogram_equalization(SDL_Surface *image)
 SDL_Surface *median_filter(SDL_Surface *image, int radius)
 {
     if (image == NULL) return NULL;
-    SDL_Surface *result = SDL_ConvertSurfaceFormat(image, SDL_PIXELFORMAT_ARGB8888, 0);
+    SDL_Surface *result = SDL_ConvertSurfaceFormat(image,
+                            SDL_PIXELFORMAT_ARGB8888, 0);
     if (result == NULL) return NULL;
 
     int w = image->w;
@@ -209,7 +205,8 @@ SDL_Surface *median_filter(SDL_Surface *image, int radius)
                     int ny = y + dy;
                     if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
                         Uint8 r, g, b, a;
-                        SDL_GetRGBA(src_pixels[ny * w + nx], image->format, &r, &g, &b, &a);
+                        SDL_GetRGBA(src_pixels[ny * w + nx],
+                                    image->format, &r, &g, &b, &a);
                         values[count++] = r;
                     }
                 }
@@ -224,7 +221,8 @@ SDL_Surface *median_filter(SDL_Surface *image, int radius)
                 }
             }
             Uint8 median = values[count / 2];
-            dst_pixels[y * w + x] = SDL_MapRGBA(result->format, median, median, median, 255);
+            dst_pixels[y * w + x] = SDL_MapRGBA(result->format,
+                                                median, median, median, 255);
         }
     }
     free(values);
@@ -245,12 +243,13 @@ double detect_skew_angle(SDL_Surface *bw)
         double sin_a = sin(rad);
         int *row_sums = calloc(h, sizeof(int));
 
-        for (int y = 0; y < h; y ++) {
+        for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x += 2) {
                 Uint8 r, g, b, a;
                 SDL_GetRGBA(pixels[y * w + x], bw->format, &r, &g, &b, &a);
                 if (r == 0) {
-                    double ny = -sin_a * (x - w / 2.0) + cos_a * (y - h / 2.0) + h / 2.0;
+                    double ny = -sin_a * (x - w / 2.0)
+                                + cos_a * (y - h / 2.0) + h / 2.0;
                     int iy = (int)ny;
                     if (iy >= 0 && iy < h) {
                         row_sums[iy]++;
@@ -260,9 +259,8 @@ double detect_skew_angle(SDL_Surface *bw)
         }
 
         long score = 0;
-        for (int i = 0; i < h ; i++) {
-                score += (long)row_sums[i] * row_sums[i];
-
+        for (int i = 0; i < h; i++) {
+            score += (long)row_sums[i] * row_sums[i];
         }
 
         if (score > max_score) {
@@ -280,4 +278,5 @@ SDL_Surface *auto_rotate(SDL_Surface *image)
     if (fabs(angle) < 0.1) return image;
     return rotate_image(image, -angle);
 }
+
 
