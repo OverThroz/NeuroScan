@@ -1,6 +1,7 @@
 #include "gui_internal.h"
 #include "segmentation.h"
 
+#include <err.h>
 #include <stdlib.h>
 
 static void draw_box(SDL_Surface *image, struct box b, Uint32 color)
@@ -44,8 +45,17 @@ int detect(struct app *app)
         return -1;
     }
     det->cells = seg_grid_cells(bw, det->grid, &det->rows, &det->cols);
+    if (det->cells == NULL)
+    {
+        free_detection(det);
+        return -1;
+    }
+    if (seg_clean_list(bw, det->grid, det->grid.h / det->rows) != 0)
+    {
+        warnx("Not enough memory to clean the word list");
+    }
     val = seg_find_list(bw, det->grid, &det->list);
-    if (det->cells == NULL || val != 0)
+    if (val != 0)
     {
         free_detection(det);
         return -1;
@@ -340,9 +350,9 @@ void fill_texts(struct app *app)
         struct box *letters = seg_split_cols(
             app->img.rotated, app->det.words[k], &count);
 
-        if (letters == NULL || count > 30)
+        if (letters == NULL || count == 0 || count > 30)
         {
-            gtk_text_buffer_insert_at_cursor(words, "?", -1);
+            free(letters);
             continue;
         }
         for (size_t l = 0; l < count; l++)
@@ -368,4 +378,5 @@ void fill_texts(struct app *app)
         gtk_text_buffer_insert_at_cursor(words, "\n", -1);
     }
 }
+
 
