@@ -9,6 +9,9 @@
 #include "preprocessing.h"
 #include "segmentation.h"
 #include "segmentation.h"
+#include "neural_net.h"
+
+
 
 #define WINDOW_WIDTH 1180
 #define WINDOW_HEIGHT 780
@@ -85,6 +88,7 @@ struct app
     struct image img;
     struct detection det;
     struct solution solu;
+    NeuralNetwork *nn;
 };
 
 void init_window(int *argc, char ***argv, GtkWidget **window);

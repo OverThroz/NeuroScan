@@ -305,6 +305,138 @@ static int detect(struct app *app)
     return 0;
 }
 
+static void letter_to_input(SDL_Surface *small, double *input)
+{
+    Uint32 *pixels = small->pixels;
+    int min_x = 28;
+    int max_x = -1;
+    int min_y = 28;
+    int max_y = -1;
+    int shift_x;
+    int shift_y;
+    Uint8 r;
+    Uint8 g;
+    Uint8 b;
+
+    for (int y = 0; y < 28; y++)
+    {
+        for (int x = 0; x < 28; x++)
+        {
+            SDL_GetRGB(pixels[y*28+x], small->format, &r, &g, &b);
+            if (r < 128)
+            {
+                if (x < min_x)
+                {
+                    min_x = x;
+                }
+                if (x > max_x)
+                {
+                    max_x = x;
+                }
+                if (y < min_y)
+                {
+                    min_y = y;
+                }
+                if (y > max_y)
+                {
+                    max_y = y;
+                }
+            }
+        }
+    }
+
+    if (max_x < 0)
+    {
+        for (int i = 0; i < INPUT_SIZE; i++)
+        {
+            input[i] = 1.0 ;
+        }
+        return ;
+    }
+
+    shift_x = 14 - (min_x + max_x) /2;
+    shift_y = 14 - (min_y + max_y) /2;
+    for (int y = 0; y < 28 ; y++)
+    {
+        for (int x = 0 ; x < 28 ; x++)
+        {
+            int old_x = x - shift_x;
+            int old_y = y - shift_y;
+
+            input[y*28 +x] = 1.0;
+            if (old_x >= 0 && old_x < 28 && old_y >= 0 && old_y < 28)
+            {
+                SDL_GetRGB(pixels[old_y *28 +old_x], small->format, &r, &g, &b);
+                input[y*28 +x] = r/255.0;
+            }
+        }
+    }
+
+}
+
+static char read_letter(struct app *app, struct box b, int square)
+{
+    SDL_Surface *cell;
+    SDL_Surface *small;
+
+    SDL_Rect from;
+    SDL_Rect to;
+
+    from.x = b.x;
+    from.y = b.y;
+    from.w = b.w;
+    from.h = b.h;
+
+    to.x = 0;
+    to.y = 0;
+    to.w = b.w;
+    to.h = b.h;
+
+    int w = b.w;
+    int h = b.h;
+    double input[INPUT_SIZE];
+    double confidence;
+    char letter;
+
+    if (app->nn == NULL)
+    {
+        return '?';
+    }
+    if (square == 1)
+    {
+        int side = b.w;
+
+        if (b.h > side)
+        {
+            side = b.h;
+        }
+        side = (int)(side*1.6);
+        w = side;
+        h = side;
+        to.x = (side - b.w)/2;
+        to.y = (side - b.h)/2;
+    }
+
+    cell = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888);
+    small = SDL_CreateRGBSurfaceWithFormat(0, 28, 28, 32, SDL_PIXELFORMAT_ARGB8888);
+    if (cell == NULL || small == NULL)
+    {
+        SDL_FreeSurface(cell);
+        SDL_FreeSurface(small);
+        return '?';
+    }
+
+    SDL_FillRect(cell, NULL, SDL_MapRGB(cell->format, 255, 255, 255));
+    SDL_BlitSurface(app->img.rotated, &from, cell, &to);
+    SDL_BlitScaled(cell, NULL, small, NULL);
+    letter_to_input(small, input);
+    letter = nn_predict(app->nn, input, &confidence);
+
+    SDL_FreeSurface(cell);
+    SDL_FreeSurface(small);
+    return letter;
+
+}
 
 static void fill_texts(struct app *app)
 {
@@ -323,14 +455,36 @@ static void fill_texts(struct app *app)
         for (int j = 0; j < app->det.cols;j++)
         {
 
-            gtk_text_buffer_insert_at_cursor(grid, "?", -1);
+            char letter[2];
+            letter[0] = 0;
+            letter[1] = 0;
+
+            letter[0] = read_letter(app, app->det.cells[i*app->det.cols+j], 0);
+            gtk_text_buffer_insert_at_cursor(grid, letter, -1);
         }
         gtk_text_buffer_insert_at_cursor(grid,"\n", -1);
     }
 
     for (size_t k = 0 ; k < app->det.nwords; k++)
     {
-        gtk_text_buffer_insert_at_cursor(words, "?\n",-1);
+        size_t count = 0;
+        struct box *letters = seg_split_cols(app->img.rotated, app->det.words[k], &count);
+
+        if (letters == NULL)
+        {
+            gtk_text_buffer_insert_at_cursor(words, "?",-1);
+        }
+        for (size_t l = 0; l < count; l++)
+        {
+            char letter[2];
+            letter[0] = 0;
+            letter[1] = 0;
+
+            letter[0] = read_letter(app, letters[l], 1);
+            gtk_text_buffer_insert_at_cursor(words, letter, -1);
+        }
+        free(letters);
+        gtk_text_buffer_insert_at_cursor(words, "\n", -1);
     }
 }
 
@@ -1024,6 +1178,8 @@ int gui_run(int argc, char **argv)
     app.solu.result = NULL;
     app.work.save = NULL;
 
+    app.nn = nn_load("weights.bin");
+
     init_window(&argc, &argv, &app.window);
     if (image_init() != 0)
     {
@@ -1047,6 +1203,7 @@ int gui_run(int argc, char **argv)
 	gtk_main(); // remplace  la boucle while de SDL
 
 
+    nn_free(app.nn);
     free_image(&app.img);
     free_detection(&app.det);
     free_solution(&app.solu);
