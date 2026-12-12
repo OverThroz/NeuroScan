@@ -3,6 +3,7 @@
 
 #include <gtk/gtk.h>
 #include <SDL2/SDL.h>
+#include <string.h>
 
 #include "SDL_surface.h"
 #include "preprocessing.h"
@@ -63,6 +64,15 @@ struct work
     GtkWidget *panel;
     GtkWidget *grid_text;
     GtkWidget *words_text;
+    GtkWidget *status;
+    GtkWidget *rotate_row;
+
+    GtkWidget *save;
+};
+
+struct solution
+{
+    SDL_Surface *result;
 };
 
 /* Widgets and data shared by every callback. */
@@ -74,6 +84,7 @@ struct app
     struct work work;
     struct image img;
     struct detection det;
+    struct solution solu;
 };
 
 void init_window(int *argc, char ***argv, GtkWidget **window);

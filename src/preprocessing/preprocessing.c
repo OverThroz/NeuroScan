@@ -234,18 +234,18 @@ SDL_Surface *median_filter(SDL_Surface *image, int radius)
 double detect_skew_angle(SDL_Surface *bw)
 {
     double best_angle = 0.0;
-    int max_score = -1;
+    long max_score = -1;
     int w = bw->w;
     int h = bw->h;
     Uint32 *pixels = (Uint32 *)bw->pixels;
 
-    for (double angle = -10.0; angle <= 10.0; angle += 0.5) {
+    for (double angle = -45.0; angle <= 45.0; angle += 0.5) {
         double rad = angle * M_PI / 180.0;
         double cos_a = cos(rad);
         double sin_a = sin(rad);
         int *row_sums = calloc(h, sizeof(int));
 
-        for (int y = 0; y < h; y += 2) {
+        for (int y = 0; y < h; y ++) {
             for (int x = 0; x < w; x += 2) {
                 Uint8 r, g, b, a;
                 SDL_GetRGBA(pixels[y * w + x], bw->format, &r, &g, &b, &a);
@@ -259,11 +259,10 @@ double detect_skew_angle(SDL_Surface *bw)
             }
         }
 
-        int score = 0;
-        for (int i = 1; i < h - 1; i++) {
-            if (row_sums[i] > row_sums[i - 1] && row_sums[i] > row_sums[i + 1]) {
-                score += row_sums[i];
-            }
+        long score = 0;
+        for (int i = 0; i < h ; i++) {
+                score += (long)row_sums[i] * row_sums[i];
+
         }
 
         if (score > max_score) {

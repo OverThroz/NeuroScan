@@ -12,6 +12,10 @@
 #include "preprocessing.h"
 #include "segmentation.h"
 
+#include "reconstruction.h"
+#include "render.h"
+#include "solver.h"
+
 #include <err.h>
 #include <gtk/gtk.h>
 #include <stddef.h>
@@ -59,7 +63,28 @@ static const char *THEME_CSS =
 	".import-button:active { background-color: #1a46c4;"
                         " box-shadow: none; }"
     ".step-title { font-size: 22px; font-weight: bold; }"
-    ".nav-button { padding: 10px 28px; font-size: 16px; }";
+    ".nav-button { padding: 10px 28px; font-size: 16px;}"
+    ".solve-button {background-image: none; background-color: #2f7df6;"
+    " color: #ffffff; border: none; box-shadow: none; text-shadow: none;"
+	" border-radius: 10px; padding: 10px; font-size: 16px;"
+	" font-weight: bold; }"
+    ".solve-button:hover {background-color: #5a9cff;}"
+    ".status-text { color: #94a3b8;}";
+
+#define NB_COLORS 8
+
+static const Uint8 COLORS[NB_COLORS][3] =
+{
+
+    {230, 40, 40},  //rouge
+    {37, 99, 235},  //bleu
+    {22, 163, 74},  //vert
+    {234, 88, 12},  //orange
+    {147, 51, 234}, //violet
+    {219, 39, 119}, //rose
+    {13, 148, 136}, //turquoise
+    {161, 98, 7}    //marron
+};
 
 static const char *STEP_NAMES[STEP_COUNT] =
 {
@@ -159,6 +184,10 @@ static SDL_Surface *step_surface(struct app *app)
 
     if(app->step == STEP_SOLVE)
     {
+        if (app->solu.result != NULL)
+        {
+            return app->solu.result;
+        }
         return app->det.result;
     }
 
@@ -213,6 +242,12 @@ static void free_detection(struct detection *det)
     det->words = NULL;
     det->nwords = 0;
     det->result = NULL;
+}
+
+static void free_solution(struct solution *solu)
+{
+    SDL_FreeSurface(solu->result);
+    solu->result = NULL;
 }
 
 static int detect(struct app *app)
@@ -310,9 +345,10 @@ static void update_step(struct app *app)
     g_free(text);
     show_surface(app,step_surface(app));
     gtk_widget_set_visible(app->work.panel, app->step == STEP_SOLVE);
-    gtk_widget_set_visible(app->work.rotate_scale, app->step == STEP_ROTATE);
+    gtk_widget_set_visible(app->work.rotate_row, app->step == STEP_ROTATE);
     gtk_widget_set_sensitive(app->work.prev, app->step > STEP_ORIGINAL); //on peut pas prev le debut
     gtk_widget_set_sensitive(app->work.next, app->step < STEP_COUNT - 1); //on peut pas faire + que la fin
+    gtk_widget_set_sensitive(app->work.save, app->solu.result != NULL);
 }
 
 static GtkFileFilter *build_image_filter(void)
@@ -365,7 +401,18 @@ static void on_angle_changed(GtkRange *range, gpointer data)
     app->img.rotated = rotated;
     app->img.angle = angle;
     show_surface(app, app->img.rotated);
+}
 
+//calcule l'inclinaison et place le curseur dessus
+//c'est le curseur (on_angle_changed) qui fait la rotation
+static void on_auto_rotate_clicked(GtkWidget *button, gpointer data)
+{
+    struct app *app = data;
+    double angle;
+
+    (void)button;
+    angle = detect_skew_angle(app->img.bw);
+    gtk_range_set_value(GTK_RANGE(app->work.rotate_scale), -angle);
 }
 
 static void show_error(GtkWindow *parent , const char *message)
@@ -374,6 +421,15 @@ static void show_error(GtkWindow *parent , const char *message)
 
     dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_OK, "%s", message); //crrer la fenettre d'erreur
     gtk_dialog_run(GTK_DIALOG(dialog)); //affiche un dialogue et atetnds t'appuyer sr okay
+    gtk_widget_destroy(dialog);
+}
+
+static void show_info(GtkWindow *parent, const char *message)
+{
+    GtkWidget *dialog;
+
+    dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_INFO, GTK_BUTTONS_OK, "%s", message);
+    gtk_dialog_run(GTK_DIALOG(dialog));
     gtk_widget_destroy(dialog);
 }
 
@@ -417,6 +473,7 @@ void on_clicked(GtkWidget *button, gpointer data)
     }
     free_image(&app->img);
     free_detection(&app->det);
+    free_solution(&app->solu);
     app->img.path = path;
     app->img.original = surface;
     app->img.gray = gray;
@@ -467,11 +524,255 @@ static void on_next_clicked(GtkWidget *boutton, gpointer data)
             "Grille ou liste de mots introuvable. Redressez l'image avec le curseur, puis reessayer");
             return;
         }
+        free_solution(&app->solu);
         fill_texts(app);
+        gtk_label_set_text(GTK_LABEL(app->work.status),"Vérifiez les lettres, puis cliquez sur Résoudre.");
     }
     app->step = app->step + 1;
     update_step(app);
     return;
+}
+
+static char **read_lines(GtkWidget *view)
+{
+    GtkTextBuffer *buffer;
+    GtkTextIter start;
+    GtkTextIter end;
+    char *text;
+    char **line;
+    int n = 0;
+
+    buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view));
+    gtk_text_buffer_get_bounds(buffer, &start, &end);
+    text = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
+    line = g_strsplit(text, "\n", -1);
+    g_free(text);
+
+    for (int i = 0; line[i] != NULL; i++)
+    {
+        g_strstrip(line[i]);
+        if (line[i][0] == '\0')
+        {
+            g_free(line[i]);
+        }
+        else
+        {
+            for (int j = 0; line[i][j] != '\0' ; j++)
+            {
+                line[i][j] = g_ascii_toupper(line[i][j]);
+            }
+            line[n] = line[i];
+            n++;
+        }
+
+    }
+    line[n] = NULL;
+    return line;
+}
+
+//renvoie un message si quelque chose ne va pas, NULL si tout est bon
+static char *check_texts(struct app *app, char **grid, char **words)
+{
+    int row = g_strv_length(grid);
+    int unknown = 0;
+
+    if (row != app->det.rows)
+    {
+        return g_strdup_printf("La grille doit avoir %d lignes,elle en a %d.", app->det.rows, row);
+    }
+
+    for (int i = 0; i < row; i++)
+	{
+		int len = strlen(grid[i]);
+
+		if (len != app->det.cols)
+		{
+			return g_strdup_printf("La ligne %d contient %d lettres au lieu de %d.", i + 1, len, app->det.cols);
+		}
+		for (int j = 0; j < len; j++)
+		{
+			if (g_ascii_isalpha(grid[i][j]) == FALSE)
+			{
+				unknown++;
+			}
+		}
+	}
+
+    if (unknown > 0)
+    {
+        return g_strdup_printf("Il reste %d lettres inconnues dans la grille. Remplacez les ? par les bonnes lettres.", unknown);
+    }
+
+    if (words[0] == NULL)
+    {
+        return g_strdup("Ajoutez au moins un mot à chercher.");
+    }
+
+    for (int i = 0; words[i] != NULL; i++)
+	{
+		for (int j = 0; words[i][j] != '\0'; j++)
+		{
+			if (g_ascii_isalpha(words[i][j]) == FALSE)
+			{
+				return g_strdup_printf("Le mot %d contient un caractère qui n'est pas une lettre.", i + 1);
+			}
+		}
+	}
+	return NULL;
+
+}
+
+static int solve(struct app *app, char **grid, char **words, int nwords, char **legend)
+{
+    Grid *g;
+    WordList *wl;
+    WordResult *res;
+    GridGeom geom;
+    int found = 0;
+
+    g = recon_grid(grid, app->det.rows, app->det.cols);
+    wl = recon_wordlist(words, nwords);
+    res = solver_solve_all(g, wl);
+    if (res == NULL)
+    {
+        grid_free(g);
+        wordlist_free(wl);
+        *legend = NULL;
+        return -1;
+    }
+
+    SDL_FreeSurface(app->solu.result);
+    app->solu.result = rotate_image(app->img.original, app->img.angle);
+    if (app->solu.result == NULL)
+    {
+        free(res);
+        grid_free(g);
+        wordlist_free(wl);
+        *legend = NULL;
+        return -1;
+    }
+
+    geom.origin_x = app->det.grid.x;
+    geom.origin_y = app->det.grid.y;
+    geom.cell_w = (double)app->det.grid.w / app->det.cols;
+    geom.cell_h = (double)app->det.grid.h / app->det.rows;
+
+    *legend = g_strdup("");
+    for (int i = 0; i < nwords ; i++)
+    {
+        const Uint8 *c = COLORS[i % NB_COLORS];
+        char *line;
+        if (res[i].pos.found == 1)
+        {
+            WordPosition p = res[i].pos;
+
+            double x0 = geom.origin_x + (p.x0 + 0.5) * geom.cell_w;
+            double y0 = geom.origin_y + (p.y0 + 0.5) * geom.cell_h;
+            double x1 = geom.origin_x + (p.x1 + 0.5) * geom.cell_w;
+            double y1 = geom.origin_y + (p.y1 + 0.5) * geom.cell_h;
+            Uint32 color = SDL_MapRGB(app->solu.result->format, c[0], c[1], c[2]);
+            draw_capsule(app->solu.result, x0, y0, x1, y1, geom.cell_h * 0.55, color);
+            found ++;
+
+            line = g_strdup_printf("%s<span foreground=\"#%02x%02x%02x\">● %s</span>\n",*legend, c[0],c[1],c[2],words[i]);
+        }
+        else
+        {
+            line = g_strdup_printf("%s<span foreground=\"#64748b\"><s>%s</s></span>\n", *legend,words[i]);
+        }
+
+        g_free(*legend);
+        *legend = line;
+    }
+
+    free(res);
+    wordlist_free(wl);
+    grid_free(g);
+    return found;
+}
+
+static void on_solve_clicked(GtkWidget *button, gpointer data)
+{
+    struct app *app = data;
+    char **grid;
+    char **words;
+    char *message;
+    (void)button;
+    grid = read_lines(app->work.grid_text);
+    words = read_lines(app->work.words_text);
+
+    message = check_texts(app, grid, words);
+    if (message == NULL)
+    {
+        int nwords = g_strv_length(words);
+        char *legend;
+        int found = solve(app, grid, words, nwords,&legend);
+        if (found < 0)
+        {
+            message = g_strdup("Impossible de résoudre la grille (mémoire insuffisante).");
+        }
+        else
+        {
+            char *message_V2 = g_strdup_printf("%d mots trouvés sur %d. \n\n%s", found,nwords,legend);
+            gtk_label_set_markup(GTK_LABEL(app->work.status), message_V2);
+            show_surface(app, app->solu.result);
+            g_free(message_V2);
+            g_free(legend);
+            g_strfreev(grid);
+            g_strfreev(words);
+            gtk_widget_set_sensitive(app->work.save, TRUE);
+            return;
+        }
+    }
+    gtk_label_set_text(GTK_LABEL(app->work.status), message);
+
+    g_free(message);
+    g_strfreev(grid);
+    g_strfreev(words);
+}
+
+static void on_save_clicked(GtkWidget *button, gpointer data)
+{
+    struct app *app = data;
+    GtkWidget *dialog;
+    char *path;
+    char *name;
+    char *message;
+
+    (void)button;
+    dialog = gtk_file_chooser_dialog_new("Enregistrer la grille résolue",GTK_WINDOW(app->window), GTK_FILE_CHOOSER_ACTION_SAVE,"_Annuler", GTK_RESPONSE_CANCEL,"_Enregistrer", GTK_RESPONSE_ACCEPT, NULL);
+    gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dialog), TRUE);
+    gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(dialog),"grille_resolue.png");
+
+    if (gtk_dialog_run(GTK_DIALOG(dialog)) != GTK_RESPONSE_ACCEPT)
+    {
+        gtk_widget_destroy(dialog);
+        return;
+    }
+    path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
+    gtk_widget_destroy(dialog);
+
+    //on force l'extension .png pour pas perdre de detaill / qualite
+    if (g_str_has_suffix(path, ".png") == FALSE)
+    {
+        char *with_ext = g_strconcat(path,".png",NULL);
+        g_free(path);
+        path = with_ext;
+    }
+
+    if (image_save(app->solu.result, path) != 0)
+    {
+        show_error(GTK_WINDOW(app->window),"Impossible d'enregistrer l'image à cet endroit.");
+    }
+    else
+    {
+        name = g_path_get_basename(path);
+        message = g_strdup_printf("Image enregistrée : %s", name);
+        show_info(GTK_WINDOW(app->window), message);
+        g_free(name);
+        g_free(message);
+    }
+    g_free(path);
 }
 
 GtkWidget *build_welcome(struct app *app)
@@ -542,6 +843,11 @@ GtkWidget *build_work(struct app *app)
     GtkWidget *bar;
     GtkWidget *change;
 
+    GtkWidget *solve;
+
+    GtkWidget *row;
+    GtkWidget *auto_rotate;
+
     GtkWidget *middle;
     GtkWidget *area;
 
@@ -569,6 +875,22 @@ GtkWidget *build_work(struct app *app)
     gtk_container_add(GTK_CONTAINER(app->work.panel), area);
     gtk_container_add(GTK_CONTAINER(middle), app->work.panel);
 
+    solve = gtk_button_new_with_label("Résoudre");
+    gtk_style_context_add_class(gtk_widget_get_style_context(solve), "solve-button");
+    g_signal_connect(solve, "clicked", G_CALLBACK(on_solve_clicked), app);
+    gtk_container_add(GTK_CONTAINER(app->work.panel), solve);
+
+    app->work.save = gtk_button_new_with_label("Enregistrer l'image");
+    gtk_style_context_add_class(gtk_widget_get_style_context(app->work.save), "nav-button");
+    g_signal_connect(app->work.save, "clicked", G_CALLBACK(on_save_clicked), app);
+    gtk_container_add(GTK_CONTAINER(app->work.panel), app->work.save);
+
+    app->work.status = gtk_label_new("Vérifiez les lettres, puis cliquez sur résoudre");
+    gtk_label_set_line_wrap(GTK_LABEL(app->work.status),TRUE);
+    gtk_label_set_max_width_chars(GTK_LABEL(app->work.status),30);
+    gtk_style_context_add_class(gtk_widget_get_style_context(app->work.status), "status-text");
+    gtk_container_add(GTK_CONTAINER(app->work.panel), app->work.status);
+
     gtk_container_add(GTK_CONTAINER(box), middle);
 
     //texte info
@@ -576,14 +898,28 @@ GtkWidget *build_work(struct app *app)
     gtk_label_set_justify(GTK_LABEL(app->work.info), GTK_JUSTIFY_CENTER);
     gtk_container_add(GTK_CONTAINER(box), app->work.info);
 
+    row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    gtk_widget_set_halign(row, GTK_ALIGN_CENTER);
+
     app->work.rotate_scale = gtk_scale_new_with_range(
         GTK_ORIENTATION_HORIZONTAL, -45.0, 45.0, 1.0);
-    gtk_scale_set_digits(GTK_SCALE(app->work.rotate_scale), 0);
+    gtk_scale_set_digits(GTK_SCALE(app->work.rotate_scale), 1);
     gtk_range_set_value(GTK_RANGE(app->work.rotate_scale), 0.0);
     gtk_widget_set_size_request(app->work.rotate_scale, 400, -1);
-    gtk_widget_set_no_show_all(app->work.rotate_scale, TRUE);
     g_signal_connect(app->work.rotate_scale, "value-changed", G_CALLBACK(on_angle_changed), app);
-    gtk_container_add(GTK_CONTAINER(box), app->work.rotate_scale);
+    gtk_container_add(GTK_CONTAINER(row), app->work.rotate_scale);
+
+    auto_rotate = gtk_button_new_with_label("Redresser automatiquement");
+    gtk_style_context_add_class(gtk_widget_get_style_context(auto_rotate), "nav-button");
+    g_signal_connect(auto_rotate, "clicked", G_CALLBACK(on_auto_rotate_clicked), app);
+    gtk_container_add(GTK_CONTAINER(row), auto_rotate);
+
+    //la ligne n'est visible qu'a l'etape rotation
+    gtk_widget_show(app->work.rotate_scale);
+    gtk_widget_show(auto_rotate);
+    gtk_widget_set_no_show_all(row, TRUE);
+    app->work.rotate_row = row;
+    gtk_container_add(GTK_CONTAINER(box),row);
 
     //bar Horizontal
     bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
@@ -665,6 +1001,8 @@ int gui_run(int argc, char **argv)
 	app.img.path = NULL;
 	app.img.original = NULL;
 
+    app.work.rotate_row = NULL;
+
     app.work.rotate_scale = NULL;
     app.img.gray = NULL;
     app.img.bw = NULL;
@@ -681,6 +1019,10 @@ int gui_run(int argc, char **argv)
     app.work.panel = NULL;
     app.work.grid_text = NULL;
     app.work.words_text = NULL;
+
+    app.work.status = NULL;
+    app.solu.result = NULL;
+    app.work.save = NULL;
 
     init_window(&argc, &argv, &app.window);
     if (image_init() != 0)
@@ -704,8 +1046,10 @@ int gui_run(int argc, char **argv)
     gtk_widget_show_all(app.window);
 	gtk_main(); // remplace  la boucle while de SDL
 
+
     free_image(&app.img);
     free_detection(&app.det);
+    free_solution(&app.solu);
     image_quit();
     return EXIT_SUCCESS;
 }

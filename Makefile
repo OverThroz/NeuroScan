@@ -128,7 +128,7 @@ $(APP_BIN): $(SOLVER_OBJ) $(SEG_OBJ) $(PREPRO_OBJ) $(IMAGE_OBJ) $(NN_OBJ) $(BRID
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 # Graphical interface
-$(GUI_BIN): $(GUI_OBJ) $(GUI_MAIN_OBJ) $(IMAGE_OBJ) $(PREPRO_OBJ) \
+$(GUI_BIN): $(GUI_OBJ) $(GUI_MAIN_OBJ) $(IMAGE_OBJ) $(PREPRO_OBJ) $(DRAW_OBJ) \
 	$(SEG_OBJ) $(SOLVER_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS) $(GTK_LIBS)
 

@@ -51,4 +51,11 @@ BBox calc_word_box(WordPosition pos, GridGeom geom);
 */
 void draw_word_ellipse(SDL_Surface *image, BBox box, Uint32 color);
 
+/*
+** Draws a capsule (two parallel lines joined by two half circles)
+** around a word. (x0,y0) and (x1,y1) are the centers of the first
+** and last letters, r is the distance between the line and the letters.
+*/
+void draw_capsule(SDL_Surface *img, double x0, double y0, double x1, double y1, double r, Uint32 color);
+
 #endif // RENDER_H

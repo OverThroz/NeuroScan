@@ -3,6 +3,54 @@
 #include "render.h"
 #include "wordposition.h"
 #include "image.h"
+#include <math.h>
+
+static double distance_segment(double x, double y, double x0, double y0, double x1, double y1)
+{
+    double dx = x1 - x0;
+    double dy = y1 - y0;
+
+    double t = 0;
+    double px;
+    double py;
+
+    if (dx != 0 || dy != 0)
+    {
+        t = ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy);
+    }
+
+    if (t < 0)
+    {
+        t = 0;
+    }
+    if (t > 1)
+    {
+        t = 1;
+    }
+
+    px = x0 + t * dx;
+    py = y0 + t * dy;
+
+    return sqrt((x - px) * (x - px) + (y - py) * (y - py));
+
+}
+
+void draw_capsule(SDL_Surface *img, double x0, double y0, double x1, double y1, double r, Uint32 color)
+{
+    Uint32 *pixels = img->pixels;
+    for (int y = 0 ; y < img->h ; y++)
+    {
+        for (int x = 0; x < img->w; x++)
+        {
+            double d = distance_segment(x, y, x0, y0, x1, y1);
+            if ((d > r - 1.5) && (d < r + 1.5))
+            {
+                pixels[y * img->w + x] = color;
+            }
+        }
+    }
+
+}
 
 /* Draw a rotated ellipse pixel by pixel */
 void draw_rotated_ellipse(SDL_Surface *surface, BBox box, Uint32 color) {
