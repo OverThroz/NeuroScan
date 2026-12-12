@@ -50,3 +50,5 @@ resultat_final.png
 debug_bw.png*.exe
 *.bin
 dataset.txt
+*.exe
+weights_old.bin
