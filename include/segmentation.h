@@ -46,6 +46,14 @@ int seg_save_box(SDL_Surface *src, struct box b, const char *path);
 int seg_find_list(SDL_Surface *bw, struct box grid, struct box *list);
 
 /*
+** Removes the noise around the grid: every black blob outside the grid
+** that is not letter-sized (too small or too tall), or that starts right
+** next to the grid (pieces of lines), is painted white.
+** Returns 0, or -1 if memory allocation fails.
+*/
+int seg_clean_list(SDL_Surface *bw, struct box grid, int cell_h);
+
+/*
 ** Splits the word list area into vertical columns of words.
 ** Returns a newly allocated array of column boxes and sets *count.
 */
@@ -64,6 +72,8 @@ struct box *seg_adaptive_cells(SDL_Surface *bw, struct box grid,
 ** Returns a dynamically allocated array of row boxes and sets *count.
 */
 struct box *seg_split_rows(SDL_Surface *bw, struct box area, size_t *count);
+
+
 
 /*
 ** Splits a text line box vertically into individual character boxes.

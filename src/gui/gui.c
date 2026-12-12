@@ -230,6 +230,16 @@ static int detect(struct app *app)
         return -1;
     }
     det->cells = seg_grid_cells(bw, det->grid, &det->rows, &det->cols);
+    if (det->cells == NULL)
+    {
+        free_detection(det);
+        return -1;
+    }
+
+    if (seg_clean_list(bw, det->grid, det->grid.h / det->rows) != 0)
+    {
+        warnx("Not enough memory to clean the word list");
+    }
     int val = seg_find_list(bw, det->grid, &det->list);
     if (det->cells == NULL || val != 0)
     {

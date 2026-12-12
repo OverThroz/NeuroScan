@@ -129,6 +129,111 @@ static int in_box(struct box b, int x, int y)
         return (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
 }
 
+static int near_grid(struct box grid, int margin, int x, int y)
+{
+        if ((x < grid.x - margin) || (x >= grid.x + grid.w + margin))
+        {
+                return 0;
+        }
+        if ((y < grid.y - margin) || (y >= grid.y + grid.h + margin))
+        {
+                return 0;
+        }
+        return 1;
+}
+
+static void erase_pixel(SDL_Surface *bw, int x, int y)
+{
+        Uint8 *row = (Uint8 *)bw->pixels + y*bw->pitch;
+
+        ((Uint32 *)row)[x] = SDL_MapRGB(bw->format, 255,255,255);
+}
+
+static int explore_blob(SDL_Surface *bw, struct box grid, char *seen,
+        int *queue, int x, int y, int *size)
+{
+        int w = bw->w;
+        int head = 0;
+        int tail = 0;
+        int bottom = y;
+
+        queue[tail] = y * w + x;
+        tail++;
+        seen[y * w + x] = 1;
+
+        while (head < tail)
+        {
+                int px = queue[head] % w;
+                int py = queue[head] / w;
+
+                head ++;
+                if (py > bottom)
+                {
+                        bottom = py;
+                }
+                for (int dy = -1 ; dy <= 1 ; dy++)
+                {
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                                int nx = px + dx;
+                                int ny = py + dy;
+
+                                if (nx >= 0 && ny >= 0 && nx < w && ny < bw->h
+                    && seen[ny * w + nx] == 0 && is_black(bw, nx, ny)
+                    && near_grid(grid, 0, nx, ny) == 0)
+                    {
+                        seen[ny * w + nx] = 1;
+                        queue[tail] = ny * w + nx;
+                        tail++;
+                    }
+                        }
+                }
+        }
+        *size = tail;
+        return bottom - y +1;
+}
+
+int seg_clean_list(SDL_Surface *bw, struct box grid, int cell_h)
+{
+        int w = bw->w;
+        int h = bw->h;
+        char *seen = calloc(w*h, sizeof(char));
+        int *queue = malloc(w*h *sizeof(int));
+
+        if (seen == NULL || queue == NULL)
+        {
+                free(queue);
+                free(seen);
+                return -1;
+        }
+        for (int y = 0; y < h;y++)
+        {
+                for (int x = 0; x < w; x++)
+                {
+                        if (seen[y*w+x] == 0 && is_black(bw, x, y)&&
+                        near_grid(grid, 0, x, y) == 0)
+                        {
+                                int size;
+                                int height = explore_blob(bw, grid,
+                                         seen, queue, x, y, &size);
+
+                                if (height < cell_h / 5 || height > cell_h
+                                        || near_grid(grid, cell_h/2, x, y) == 1)
+                                {
+                                        for (int i = 0; i < size ; i++)
+                                        {
+                                                erase_pixel(bw, queue[i] % w,
+                                                        queue[i] / w);
+                                        }
+                                }
+                        }
+                }
+        }
+        free(seen);
+        free(queue);
+        return 0;
+}
+
 int seg_find_list(SDL_Surface *bw, struct box grid, struct box *list)
 {
         int min_x = bw->w, max_x = -1, min_y = bw->h, max_y = -1;
