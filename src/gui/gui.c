@@ -111,7 +111,7 @@ static void show_surface(struct app *app, SDL_Surface *surface)
 
     scale = (double)IMAGE_MAX_WIDTH / surface->w;
     scale_h = (double)IMAGE_MAX_HEIGHT / surface->h;
-    if (scale_h < scale) 
+    if (scale_h < scale)
     {
         scale = scale_h;
     }
@@ -592,14 +592,14 @@ static void update_step(struct app *app)
     show_surface(app,step_surface(app));
     gtk_widget_set_visible(app->work.panel, app->step == STEP_SOLVE);
     gtk_widget_set_visible(app->work.rotate_row, app->step == STEP_ROTATE);
-    gtk_widget_set_sensitive(app->work.prev, app->step > STEP_ORIGINAL); 
-    gtk_widget_set_sensitive(app->work.next, app->step < STEP_COUNT - 1); 
+    gtk_widget_set_sensitive(app->work.prev, app->step > STEP_ORIGINAL);
+    gtk_widget_set_sensitive(app->work.next, app->step < STEP_COUNT - 1);
     gtk_widget_set_sensitive(app->work.save, app->solu.result != NULL);
 }
 
 static GtkFileFilter *build_image_filter(void)
 {
-    GtkFileFilter *filter;  
+    GtkFileFilter *filter;
 
     filter = gtk_file_filter_new();
     gtk_file_filter_set_name(filter, "Images (PNG, JPEG, BMP)");
@@ -614,12 +614,12 @@ static char *choose_image(GtkWindow *parent)
     GtkWidget *dialog;
     char *path = NULL;
 
-    dialog = gtk_file_chooser_dialog_new("Choisir une image", parent,      
+    dialog = gtk_file_chooser_dialog_new("Choisir une image", parent,
          GTK_FILE_CHOOSER_ACTION_OPEN, "_Annuler", GTK_RESPONSE_CANCEL,
           "_Ouvrir",GTK_RESPONSE_ACCEPT,NULL);
 
-    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog),build_image_filter()); 
-    gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), "tests"); 
+    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog),build_image_filter());
+    gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), "tests");
 
     if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT)
     {
@@ -664,8 +664,8 @@ static void show_error(GtkWindow *parent , const char *message)
 {
     GtkWidget *dialog;
 
-    dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_OK, "%s", message); 
-    gtk_dialog_run(GTK_DIALOG(dialog)); 
+    dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_OK, "%s", message);
+    gtk_dialog_run(GTK_DIALOG(dialog));
     gtk_widget_destroy(dialog);
 }
 
@@ -696,7 +696,7 @@ void on_clicked(GtkWidget *button, gpointer data)
         return;
     }
     surface = image_load(path);
-    if (surface == NULL) 
+    if (surface == NULL)
     {
         show_error(GTK_WINDOW(app->window),
         "Ce fichier n'est pas une image lisible");
@@ -730,7 +730,7 @@ void on_clicked(GtkWidget *button, gpointer data)
     app->step = STEP_ORIGINAL;
     update_step(app);
 
-    name = g_path_get_basename(path); 
+    name = g_path_get_basename(path);
     text = g_strdup_printf("%s\n%d x %d pixels", name, surface->w, surface->h);
     gtk_label_set_text(GTK_LABEL(app->work.info), text);
     g_free(name);
@@ -1208,7 +1208,7 @@ void load_theme(void)
         errx(EXIT_FAILURE, "load-theme: %s", error->message); //mesage dans la struct error
     }
 
-    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION); 
+    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     //gdk_screen_get_default : couche par defaut
     //GTK_STYLE_PROVIDER : convertie au bon format
     //GTK_STYLE_PROVIDER_PRIORITY_APPLICATION : modifier le theme avec les couleurs souhaitees
