@@ -183,6 +183,10 @@ char ocr_image(const char *img_path) {
                     SDL_GetRGBA(pixels[ny * pitch + nx], conv->format, &r, &g, &b, &a);
                     input[y * 28 + x] = (double)r / 255.0;
                 }
+                else
+                {
+                    input[y * 28 + x] = 1.0;
+                }
             }
         }
     }
