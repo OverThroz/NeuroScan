@@ -612,7 +612,6 @@ static char *choose_image(GtkWindow *parent)
 
     gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog), build_image_filter());
     gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), "tests");
-    gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), "tests");
 
     if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT)
     {
@@ -658,7 +657,6 @@ static void show_error(GtkWindow *parent, const char *message)
     dialog = gtk_message_dialog_new(
         parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR,
         GTK_BUTTONS_OK, "%s", message);
-    gtk_dialog_run(GTK_DIALOG(dialog));
     gtk_dialog_run(GTK_DIALOG(dialog));
     gtk_widget_destroy(dialog);
 }
@@ -1233,8 +1231,6 @@ void load_theme(void)
     gtk_style_context_add_provider_for_screen(
         gdk_screen_get_default(), GTK_STYLE_PROVIDER(provider),
         GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-
-    g_object_unref(provider);
 
     g_object_unref(provider);
 }
