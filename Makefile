@@ -138,19 +138,31 @@ $(TEST_SOLVER_BIN): $(SOLVER_OBJ) $(TEST_SOLVER_OBJ)
 $(TEST_RECON_BIN): $(SOLVER_OBJ) $(TEST_RECON_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
-$(TEST_RENDER_BIN): $(SOLVER_OBJ) $(TEST_RENDER_OBJ)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
-
-$(TEST_SEG_BIN): $(SEG_OBJ) $(PREPRO_OBJ) $(IMAGE_OBJ) $(TEST_SEG_OBJ)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
-
-
 # --- COMPILATION RULES ---
-# Generic rule for src/ (solver, utils, preprocessing, segmentation, gui)
 
-# GTK flags only for GUI files
-$(OBJ_DIR)/gui/%.o: CFLAGS += $(GTK_CFLAGS)
-$(OBJ_DIR)/tools/gui_main.o: CFLAGS += $(GTK_CFLAGS)
+# Dedicated rules for GUI files (GTK + SDL flags)
+$(OBJ_DIR)/gui/%.o: $(SRC_DIR)/gui/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(SDL_CFLAGS) $(GTK_CFLAGS) -c $< -o $@
+
+$(OBJ_DIR)/tools/gui_main.o: tools/gui_main.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(SDL_CFLAGS) $(GTK_CFLAGS) -c $< -o $@
+
+# Generic rule for src/
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(SDL_CFLAGS) -c $< -o $@
+
+# Rule for tools/
+$(OBJ_DIR)/tools/%.o: tools/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(SDL_CFLAGS) -c $< -o $@
+
+# Rule for tests/
+$(OBJ_DIR)/tests/%.o: tests/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(SDL_CFLAGS) -c $< -o $@
 
 
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c

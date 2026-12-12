@@ -22,34 +22,9 @@
 #include <stdlib.h>
 #include <wchar.h>
 
-/*
-===== Cour GTK =====
-Au cas ou ou vous tomber la dessus c'est pr que je comprenne GTK
-GTK MAJUSCULE = macro de conversion ex : GTK_WINDOW
-gtk minuscule = fonction de gtk
-
-Conteneur : a l'inverse de SDL avec GTK on on renge des widgets das des boite (GtkBox) ou gtk les places lui meme donc pas besoin de coordonne
-
-Pour le titre, le point indique une classe : la règle s'applique uniquement aux widgets à qui on a donné cette classe
-
-GtkStack est le fait d'enpiler des page "stack" pour passer de l'une a l'autre
-
-label = texte et app->info  text of the work page, updated after import
-
-struct data pk c'est utilise car cest GTK qui appel les fonctions comme pour lorsqu'on clic sur le bouton mais dcp on a pas bcp d'info et on a bessoin de plein de truc pour que sa marche donc on creer une struct pour palie a sa
-window = fenettre addresse principale pour lorsqu'on doit switch et autre office de parents pr le stack
-stack (pile pour switch de fenetre)
-info (changer texte principalemetn pr l'import mtn)
-path (retiens l'image pr la suite des etapes blanc et noir et etc)
-
-g_free = free bloc memoir GTK
-
-GdkPixbuf c'est quoi ??????????
-
-*/
 
 static const char *THEME_CSS =
-	"window { background-color: #0b1a33; color: #e6edf7; }" //window = tt avc regle a appliaue par exemple le fond et autre plus simple que RVB
+	"window { background-color: #0b1a33; color: #e6edf7; }"
 	"headerbar { background-image: none; background-color: #11284d;"
 	" border: none; box-shadow: none; }"
 	"headerbar button { color: #e6edf7; }"
@@ -96,13 +71,11 @@ static const char *STEP_NAMES[STEP_COUNT] =
     "Résolution"
 };
 
-//A comprendre et savoir expliquer
-//Une image c'est du RGBA et pb SDL range pas parei que GTK
 static GdkPixbuf *surface_to_pixbuf(SDL_Surface *surface)
 {
     SDL_Surface *rgba;
     GdkPixbuf *view;
-    GdkPixbuf *pixbuf; //resulat final version de rgba sosus GTK
+    GdkPixbuf *pixbuf;
 
     rgba = SDL_ConvertSurfaceFormat(surface, SDL_PIXELFORMAT_RGBA32, 0);
     if (rgba == NULL)
@@ -110,8 +83,8 @@ static GdkPixbuf *surface_to_pixbuf(SDL_Surface *surface)
         return NULL;
     }
     view = gdk_pixbuf_new_from_data(rgba->pixels, GDK_COLORSPACE_RGB,
-		TRUE, 8, rgba->w, rgba->h, rgba->pitch, NULL, NULL); // on regarde tout les pixels en memoire qui sont sous forme rgba
-    pixbuf = gdk_pixbuf_copy(view); //on diminue le compteur de reference en disant qu'on a pas besoin
+		TRUE, 8, rgba->w, rgba->h, rgba->pitch, NULL, NULL);
+    pixbuf = gdk_pixbuf_copy(view);
     g_object_unref(view);
     SDL_FreeSurface(rgba);
     return pixbuf;
@@ -132,13 +105,13 @@ static void show_surface(struct app *app, SDL_Surface *surface)
     full = surface_to_pixbuf(surface);
     if (full == NULL)
     {
-        warnx("show_surface: %s", SDL_GetError()); //warnx et pas erx pour dire que l'erreur n'est pas bloquane on arrete pas tout
+        warnx("show_surface: %s", SDL_GetError());
         return;
     }
 
     scale = (double)IMAGE_MAX_WIDTH / surface->w;
     scale_h = (double)IMAGE_MAX_HEIGHT / surface->h;
-    if (scale_h < scale) // on garde le plus petit des deux, on a deux cas possible par prevision au prent le plus petit
+    if (scale_h < scale) 
     {
         scale = scale_h;
     }
@@ -153,7 +126,7 @@ static void show_surface(struct app *app, SDL_Surface *surface)
         height = 1;
     }
     scaled = gdk_pixbuf_scale_simple(full, width,height,
-                    GDK_INTERP_BILINEAR); //creer une nouvelle iamge a la taille demander
+                    GDK_INTERP_BILINEAR);
     g_object_unref(full);
     gtk_image_set_from_pixbuf(GTK_IMAGE(app->work.view), scaled);
     g_object_unref(scaled);
@@ -203,7 +176,6 @@ static void free_image(struct image *img)
     g_free(img->path);
 }
 
-//on convertie les coordonnee et montre que la etectipon a trouve
 static void draw_box(SDL_Surface *image, struct box b, Uint32 color)
 {
     SDL_Rect side;
@@ -211,7 +183,7 @@ static void draw_box(SDL_Surface *image, struct box b, Uint32 color)
     {
         return;
     }
-    //Top and bottom sides
+
     side.x = b.x;
     side.w = b.w;
     side.h = 2;
@@ -220,7 +192,6 @@ static void draw_box(SDL_Surface *image, struct box b, Uint32 color)
     side.y = b.y + b.h -2;
     SDL_FillRect(image, &side, color);
 
-    //Left and right sides
     side.y = b.y;
     side.w = 2;
     side.h = b.h;
@@ -621,14 +592,14 @@ static void update_step(struct app *app)
     show_surface(app,step_surface(app));
     gtk_widget_set_visible(app->work.panel, app->step == STEP_SOLVE);
     gtk_widget_set_visible(app->work.rotate_row, app->step == STEP_ROTATE);
-    gtk_widget_set_sensitive(app->work.prev, app->step > STEP_ORIGINAL); //on peut pas prev le debut
-    gtk_widget_set_sensitive(app->work.next, app->step < STEP_COUNT - 1); //on peut pas faire + que la fin
+    gtk_widget_set_sensitive(app->work.prev, app->step > STEP_ORIGINAL); 
+    gtk_widget_set_sensitive(app->work.next, app->step < STEP_COUNT - 1); 
     gtk_widget_set_sensitive(app->work.save, app->solu.result != NULL);
 }
 
 static GtkFileFilter *build_image_filter(void)
 {
-    GtkFileFilter *filter;  //creer un filtre
+    GtkFileFilter *filter;  
 
     filter = gtk_file_filter_new();
     gtk_file_filter_set_name(filter, "Images (PNG, JPEG, BMP)");
@@ -643,12 +614,12 @@ static char *choose_image(GtkWindow *parent)
     GtkWidget *dialog;
     char *path = NULL;
 
-    dialog = gtk_file_chooser_dialog_new("Choisir une image", parent,       //creation feunettre choix
+    dialog = gtk_file_chooser_dialog_new("Choisir une image", parent,      
          GTK_FILE_CHOOSER_ACTION_OPEN, "_Annuler", GTK_RESPONSE_CANCEL,
           "_Ouvrir",GTK_RESPONSE_ACCEPT,NULL);
 
-    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog),build_image_filter()); // demande a gtk d'appeler la fonction en regardant si elle respecte bien les criteres
-    gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), "tests"); // pour mettre la ou sa s'ouvre par defaut modifier avec les imges pour etre plus rapide
+    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog),build_image_filter()); 
+    gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), "tests"); 
 
     if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT)
     {
@@ -678,8 +649,7 @@ static void on_angle_changed(GtkRange *range, gpointer data)
     show_surface(app, app->img.rotated);
 }
 
-//calcule l'inclinaison et place le curseur dessus
-//c'est le curseur (on_angle_changed) qui fait la rotation
+
 static void on_auto_rotate_clicked(GtkWidget *button, gpointer data)
 {
     struct app *app = data;
@@ -694,8 +664,8 @@ static void show_error(GtkWindow *parent , const char *message)
 {
     GtkWidget *dialog;
 
-    dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_OK, "%s", message); //crrer la fenettre d'erreur
-    gtk_dialog_run(GTK_DIALOG(dialog)); //affiche un dialogue et atetnds t'appuyer sr okay
+    dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_OK, "%s", message); 
+    gtk_dialog_run(GTK_DIALOG(dialog)); 
     gtk_widget_destroy(dialog);
 }
 
@@ -726,7 +696,7 @@ void on_clicked(GtkWidget *button, gpointer data)
         return;
     }
     surface = image_load(path);
-    if (surface == NULL) // image_load renvoie NULL si le fichier est illisible
+    if (surface == NULL) 
     {
         show_error(GTK_WINDOW(app->window),
         "Ce fichier n'est pas une image lisible");
@@ -760,7 +730,7 @@ void on_clicked(GtkWidget *button, gpointer data)
     app->step = STEP_ORIGINAL;
     update_step(app);
 
-    name = g_path_get_basename(path); //garde le nom du fichier
+    name = g_path_get_basename(path); 
     text = g_strdup_printf("%s\n%d x %d pixels", name, surface->w, surface->h);
     gtk_label_set_text(GTK_LABEL(app->work.info), text);
     g_free(name);
@@ -850,7 +820,7 @@ static char **read_lines(GtkWidget *view)
     return line;
 }
 
-//renvoie un message si quelque chose ne va pas, NULL si tout est bon
+
 static char *check_texts(struct app *app, char **grid, char **words)
 {
     int row = g_strv_length(grid);
@@ -1032,7 +1002,7 @@ static void on_save_clicked(GtkWidget *button, gpointer data)
     path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
     gtk_widget_destroy(dialog);
 
-    //on force l'extension .png pour pas perdre de detaill / qualite
+
     if (g_str_has_suffix(path, ".png") == FALSE)
     {
         char *with_ext = g_strconcat(path,".png",NULL);
@@ -1057,7 +1027,7 @@ static void on_save_clicked(GtkWidget *button, gpointer data)
 
 GtkWidget *build_welcome(struct app *app)
 {
-    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12); // GTK_ORIENTATION_VERTICAL on add a la vercical 16 = distance entre 2 pixel
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
     gtk_widget_set_halign(box, GTK_ALIGN_CENTER); // centre horizontal
     gtk_widget_set_valign(box, GTK_ALIGN_CENTER); // centre vertical
 
@@ -1131,12 +1101,11 @@ GtkWidget *build_work(struct app *app)
     GtkWidget *middle;
     GtkWidget *area;
 
-    //boite principae
+    //boite principale
     box = gtk_box_new(GTK_ORIENTATION_VERTICAL,16);
     gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
     gtk_widget_set_valign(box, GTK_ALIGN_CENTER);
 
-    //titre etape
     app->work.title = gtk_label_new("");
     gtk_style_context_add_class(gtk_widget_get_style_context(app->work.title), "step-title");
     gtk_container_add(GTK_CONTAINER(box), app->work.title);
@@ -1173,7 +1142,7 @@ GtkWidget *build_work(struct app *app)
 
     gtk_container_add(GTK_CONTAINER(box), middle);
 
-    //texte info
+
     app->work.info = gtk_label_new("Aucune image");
     gtk_label_set_justify(GTK_LABEL(app->work.info), GTK_JUSTIFY_CENTER);
     gtk_container_add(GTK_CONTAINER(box), app->work.info);
@@ -1201,7 +1170,7 @@ GtkWidget *build_work(struct app *app)
     app->work.rotate_row = row;
     gtk_container_add(GTK_CONTAINER(box),row);
 
-    //bar Horizontal
+    //bar horizontale
     bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
     gtk_widget_set_halign(bar, GTK_ALIGN_CENTER);
 
@@ -1231,18 +1200,18 @@ GtkWidget *build_work(struct app *app)
 void load_theme(void)
 {
     g_object_set(gtk_settings_get_default(),"gtk-application-prefer-dark-theme", TRUE, NULL);
-    GtkCssProvider *provider = gtk_css_provider_new(); // une (boite) vide comme SDL_CreateRenderer
-    GError *error = NULL; //struct de gtk avec 3 paramettre pr les erreurs
+    GtkCssProvider *provider = gtk_css_provider_new(); // boite vide comme SDL_CreateRenderer
+    GError *error = NULL;
 
     if (gtk_css_provider_load_from_data(provider, THEME_CSS, -1, &error) == FALSE)
     {
         errx(EXIT_FAILURE, "load-theme: %s", error->message); //mesage dans la struct error
     }
 
-    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION); //utilise la boite crer dnc provider sur tt ecran
+    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION); 
     //gdk_screen_get_default : couche par defaut
     //GTK_STYLE_PROVIDER : convertie au bon format
-    //GTK_STYLE_PROVIDER_PRIORITY_APPLICATION : modifier le theme avec les couleurs qu'on veut
+    //GTK_STYLE_PROVIDER_PRIORITY_APPLICATION : modifier le theme avec les couleurs souhaitees
 
     g_object_unref(provider); //fin de la fonction / libere l'object
 }
